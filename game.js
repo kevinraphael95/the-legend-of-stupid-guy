@@ -1,34 +1,68 @@
 const g=document.getElementById('jeu').getContext('2d'), T=48, W=15, H=11;
 
-/* Salles : # arbre, ~ eau, . sol, e ennemi, k clé, D porte, h cœur, B gardien */
-const SALLES={
-'0,0':['###############','#.....#.......#','#..##.........#','#..##....~~...#','#........~~...#','#..............','#....#........#','#.........##..#','#..e......##..#','#.............#','#######D#######'],
-'1,0':['###############','#.....e.......#','#..~~~....##..#','#..~~~....##..#','#.............#','..........e...#','#....##.......#','#....##....h..#','#..e..........#','#.............#','#######.#######'],
-'1,1':['#######.#######','#.............#','#.##.......##.#','#.#....e....#.#','#.............#','#...e..k..e...#','#.............#','#.#....e....#.#','#.##.......##.#','#.............#','###############'],
-'0,1':['#######.#######','#.............#','#..~.......~..#','#.............#','#.............#','#......B......#','#.............#','#.............#','#..~.......~..#','#......h......#','###############']};
+/* Monde de 4 x 3 zones : # arbre ou mur, ~ eau, . sol, e ennemi, k clé, h potion rouge, v potion bleue, D porte, B gardien */
+const MX=4, MY=3;
+const BIOMES=[['prairie','foret','lac','foret'],['foret','prairie','foret','lac'],['foret','lac','prairie','donjon']];
+function generer(x,y){
+  let graine=(x+1)*7919+(y+1)*104729;
+  const alea=n=>(graine=(graine*48271)%2147483647)%n;
+  const b=BIOMES[y][x], boss=b==='donjon';
+  const m=Array.from({length:H},(_,j)=>Array.from({length:W},(_,i)=>i===0||j===0||i===W-1||j===H-1?'#':'.'));
+  const couloir=(i,j)=>(j>=4&&j<=6)||(i>=6&&i<=8);
+  const poser=(c,i,j)=>{if(m[j][i]==='.'&&!couloir(i,j))m[j][i]=c;else return false;return true};
+  const semer=(c,n)=>{for(let essais=0;n>0&&essais<200;essais++)if(poser(c,2+alea(W-4),2+alea(H-4)))n--};
+  // passages vers les voisins (la zone du gardien n'a qu'une entrée, au nord)
+  const ferme=(i,j)=>i<0||j<0||i>=MX||j>=MY||BIOMES[j][i]==='donjon';
+  if(!boss){
+    for(const j of [4,5,6]){if(!ferme(x-1,y))m[j][0]='.';if(!ferme(x+1,y))m[j][W-1]='.'}
+    for(const i of [6,7,8]){if(!ferme(x,y-1))m[0][i]='.';if(!ferme(x,y+1))m[H-1][i]='.'}
+    if(y+1<MY&&BIOMES[y+1][x]==='donjon')m[H-1][7]='D';
+  }else m[0][7]='.';
+  const blocs={foret:11,prairie:3,lac:6,donjon:4}[b];
+  for(let n=0;n<blocs;n++){
+    const i=1+alea(W-3), j=1+alea(H-3), c=b==='lac'&&n<4?'~':'#';
+    for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])poser(c,i+u,j+v);
+  }
+  if(boss){m[5][7]='B';semer('h',2)}
+  else{
+    if(x||y)semer('e',2+alea(3));else semer('e',1);
+    if(x===0&&y===2)semer('k',1);
+    if((x+y)%2)semer('h',1);
+    if(b==='lac')semer('v',1);
+  }
+  return m.map(l=>l.join(''));
+}
 
 let salle, pos, heros, etat, touches=new Set();
 const cache={};
 function charger(){
   const id=pos.join(',');
   if(!cache[id]){
-    const objets=[];
-    const sol=SALLES[id].map((l,y)=>[...l].map((c,x)=>{
-      if('ekhB'.includes(c)){
+    const objets=[], donjon=BIOMES[pos[1]][pos[0]]==='donjon';
+    const sol=generer(...pos).map((l,y)=>[...l].map((c,x)=>{
+      if('ekhvB'.includes(c)){
         objets.push({type:c,x,y,pv:c==='B'?8:2,dx:0,dy:0,t:0,touche:0,
           sprite:ENNEMIS[(objets.length+pos[0]+pos[1])%4],graine:Math.random()*7});
         return '.';
       }
       return c;
     }));
-    cache[id]={sol,objets};
+    cache[id]={sol,objets,donjon};
   }
   salle=cache[id];
-  FX.parts=[];FX.fondu=1;
+  FX.parts=[];
 }
 function nouveau(){
   for(const k in cache)delete cache[k];
-  pos=[0,0];heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cle:false,coup:0,invincible:0,marche:false,gauche:false,poussiere:0};etat='jeu';charger();
+  pos=[0,0];heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cle:false,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
+    rouges:0,bleues:0,or:0,vitesse:0};
+  etat='jeu';INV.ouvert=false;FX.glisse=null;FX.fondu=1;charger();
+}
+function changer(dx,dy){
+  FX.glisser(dx,dy); // photo de l'ancienne zone avant de la quitter
+  pos[0]+=dx;pos[1]+=dy;
+  if(dx)heros.x=dx>0?0:W-1;else heros.y=dy>0?0:H-1;
+  heros.invincible=1;charger();SON.salle();
 }
 function libre(x,y){
   // boîte un peu plus petite que la case
@@ -47,33 +81,32 @@ const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 function maj(dt){
   const h=heros;
   h.marche=false;
-  if(etat!=='jeu')return;
+  if(etat!=='jeu'||INV.ouvert||FX.glisse)return;
   const a=(...k)=>k.some(c=>touches.has(c));
   const dx=a('ArrowRight','KeyD')-a('ArrowLeft','KeyA'), dy=a('ArrowDown','KeyS')-a('ArrowUp','KeyW');
   if(dx||dy){
     h.dx=dx;h.dy=dx?0:dy;h.marche=true;
     if(dx)h.gauche=dx<0;
-    const n=Math.hypot(dx,dy);bouger(h,dx/n*4*dt,dy/n*4*dt);
+    const n=Math.hypot(dx,dy);const v=h.vitesse>0?6:4;
+    bouger(h,dx/n*v*dt,dy/n*v*dt);
     h.poussiere-=dt;
     if(h.poussiere<=0){h.poussiere=.18;SON.pas();FX.eclats(h.x,h.y,'#d9cba855',2,.8)}
   }
-  h.coup-=dt;h.invincible-=dt;
-  // changement de salle
-  const avantSalle=pos.join();
-  if(h.x<-.4){pos[0]--;h.x=W-1;charger()}
-  else if(h.x>W-.6){pos[0]++;h.x=0;charger()}
-  else if(h.y<-.4){pos[1]--;h.y=H-1;charger()}
-  else if(h.y>H-.6){pos[1]++;h.y=0;charger()}
-  if(pos.join()!==avantSalle)SON.salle();
-  SON.ambiance(dt,pos[1]===1);
+  h.coup-=dt;h.invincible-=dt;h.vitesse-=dt;
+  SON.ambiance(dt,salle.donjon);
+  if(h.x<-.4)return changer(-1,0);
+  if(h.x>W-.6)return changer(1,0);
+  if(h.y<-.4)return changer(0,-1);
+  if(h.y>H-.6)return changer(0,1);
 
   for(const o of [...salle.objets]){
     const retirer=()=>salle.objets.splice(salle.objets.indexOf(o),1);
-    if(o.type==='k'||o.type==='h'){
+    if('khvo'.includes(o.type)){
       if(proche(o,h.x,h.y,.7)){
-        if(o.type==='k')h.cle=true;else h.pv=Math.min(h.max,h.pv+1);
-        FX.eclats(o.x,o.y,o.type==='k'?'#ffe066':'#ff6b81',16);
-        o.type==='k'?SON.cle():SON.coeur();
+        if(o.type==='k'){h.cle=true;SON.cle()}
+        else if(o.type==='o'){h.or++;SON.cle()}
+        else{o.type==='h'?h.rouges++:h.bleues++;SON.coeur()}
+        FX.eclats(o.x,o.y,'#ffe066',14);
         retirer();
       }
       continue;
@@ -91,7 +124,7 @@ function maj(dt){
     if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,o.type==='B'?1.1:.8)){
       o.pv--;o.touche=.4;bouger(o,h.dx*.6,h.dy*.6);
       FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=.12;SON.impact();
-      if(o.pv<=0){FX.eclats(o.x,o.y,'#b98cff',24,5);retirer();SON.mort();if(o.type==='B'){etat='gagne';SON.gagne()}continue}
+      if(o.pv<=0){FX.eclats(o.x,o.y,'#b98cff',24,5);retirer();SON.mort();salle.objets.push({type:'o',x:o.x,y:o.y});if(o.type==='B'){etat='gagne';SON.gagne()}continue}
     }
     if(h.invincible<=0&&o.touche<=0&&proche(o,h.x,h.y,o.type==='B'?.9:.65)){
       h.pv--;h.invincible=1.2;bouger(h,o.dx*.7,o.dy*.7);
@@ -105,11 +138,15 @@ function presser(code){
   SON.activer();
   if(code==='KeyM'||code==='Semicolon')return SON.couper(); // M en QWERTY / AZERTY
   if(code==='KeyR')return nouveau();
-  if(code==='Space'&&etat==='jeu'&&heros.coup<-.15){heros.coup=.25;SON.epee()}
+  if(etat==='jeu'&&!FX.glisse){
+    if(code==='KeyI'||code==='Tab'||(code==='Escape'&&INV.ouvert)){INV.ouvert=!INV.ouvert;return}
+    if(INV.ouvert)return INV.touche(code);
+    if(code==='Space'&&heros.coup<-.15){heros.coup=.25;SON.epee()}
+  }
   touches.add(code);
 }
 addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(e.code==='Space'||e.code==='Tab'||e.code.startsWith('Arrow'))e.preventDefault();
   if(!e.repeat)presser(e.code);
 });
 addEventListener('keyup',e=>touches.delete(e.code));
@@ -122,7 +159,7 @@ document.querySelectorAll('#pad button').forEach(b=>{
 let avant=performance.now();
 function boucle(t){
   const dt=Math.max(0,Math.min(.05,(t-avant)/1000));avant=t;
-  maj(dt);FX.maj(dt);
+  MANETTE.lire();maj(dt);FX.maj(dt);
   dessiner();requestAnimationFrame(boucle);
 }
 nouveau();requestAnimationFrame(boucle);
