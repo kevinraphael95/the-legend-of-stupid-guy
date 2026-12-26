@@ -60,9 +60,8 @@ function fond(){
   for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
     let biome=ici, poids=0;
     for(const [dx,dy,d,o,le] of [[-1,0,x,O,y],[1,0,W*T-P-x,E,y],[0,-1,y,N,x],[0,1,H*T-P-y,S,x]]){
-      if(!o)continue;
-      const ecart=Math.max(0,o[0]-le,le+P-o[1]); // distance à côté du passage
-      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee)*(1-ecart/(T/2)); // 50/50 pile au bord
+      if(!o||le<o[0]||le>=o[1])continue; // uniquement dans l'ouverture
+      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee); // 50/50 pile au bord
       if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
     }
     if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
@@ -88,7 +87,7 @@ function sol(donjon){
         g.globalAlpha=.35+d*.25;g.fillRect(px+8+i*14+d*5,py+18+i*17,15,3);
       }
       g.globalAlpha=1;
-    }else if(biomeCase(x,y)!=='donjon'&&c==='.'&&v>6){ // brins d'herbe qui ondulent
+    }else if(!donjon&&c==='.'&&v>6){ // brins d'herbe qui ondulent
       g.strokeStyle='#2f7d46';g.lineWidth=2;g.beginPath();
       for(let i=-1;i<2;i++){
         const bx=px+T/2+i*6;
@@ -99,19 +98,9 @@ function sol(donjon){
   }));
 }
 
-/* Décor : au bord des passages, une case sur deux prend le style de la zone voisine */
 const FEUILLAGE={prairie:'none',foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
-function biomeCase(x,y){
-  const ici=BIOMES[pos[1]][pos[0]];
-  if(hasard(x+3,y+5)%97%2)return ici;
-  const dx=x===0?-1:x===W-1?1:0, dy=y===0?-1:y===H-1?1:0;
-  const libre=(i,j)=>salle.sol[j]?.[i]!==undefined&&salle.sol[j][i]!=='#';
-  const passage=dx?[-1,0,1].some(k=>libre(x,y+k)):[-1,0,1].some(k=>libre(x+k,y));
-  return passage&&BIOMES[pos[1]+dy]?.[pos[0]+dx]||ici;
-}
-
 function mur(x,y){
-  const biome=biomeCase(x,y), donjon=biome==='donjon';
+  const biome=BIOMES[pos[1]][pos[0]], donjon=biome==='donjon';
   const px=x*T+T/2, pied=(y+1)*T;
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     sprite(DONJON,40,px,pied);
