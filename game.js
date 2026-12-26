@@ -141,7 +141,11 @@ function presser(code){
   if(code==='KeyM')return SON.couper();
   if(code==='KeyR')return nouveau();
   if(etat==='jeu'&&!FX.glisse){
-    if(code==='KeyI'||code==='Tab'||(code==='Escape'&&INV.ouvert)){INV.ouvert=!INV.ouvert;return}
+    if(code==='Escape'&&INV.ouvert){INV.ouvert=false;return}
+    if(code==='KeyI'||code==='Tab'||code==='KeyC'){
+      const vue=code==='KeyC'?'carte':'sac';
+      INV.ouvert=!(INV.ouvert&&INV.vue===vue);INV.vue=vue;return; // même bouton : on ferme
+    }
     if(INV.ouvert)return INV.touche(code);
     if(code==='Space'&&heros.coup<-.15){heros.coup=.25;SON.epee()}
   }

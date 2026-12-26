@@ -3,7 +3,8 @@ const ACTIONS=[ // [id, nom, code envoyé au jeu, touche par défaut, bouton man
   ['haut','Haut','ArrowUp','KeyW',12],['bas','Bas','ArrowDown','KeyS',13],
   ['gauche','Gauche','ArrowLeft','KeyA',14],['droite','Droite','ArrowRight','KeyD',15],
   ['epee','Épée / utiliser','Space','Space',0],['inv','Inventaire','KeyI','KeyI',3],
-  ['son','Couper le son','KeyM','Semicolon',null],['rec','Recommencer','KeyR','KeyR',8],
+  ['son','Couper le son','KeyM','Semicolon',null],['rec','Recommencer','KeyR','KeyR',null],
+  ['carte','Carte','KeyC','KeyC',8],
   ['menu','Menu','Escape','Escape',9]
 ];
 const defauts=()=>({general:70,bruitages:80,ambiance:60,manette:true,
@@ -12,6 +13,7 @@ const defauts=()=>({general:70,bruitages:80,ambiance:60,manette:true,
 let REGLAGES=defauts();
 try{
   const s=JSON.parse(localStorage.getItem('reglages'));
+  if(s?.boutons&&!('carte' in s.boutons))s.boutons.rec=null; // anciens réglages : Select sert à la carte
   if(s)REGLAGES={...REGLAGES,...s,touches:{...REGLAGES.touches,...s.touches},boutons:{...REGLAGES.boutons,...s.boutons}};
 }catch{}
 
@@ -48,7 +50,7 @@ const MENU={
   },
   nomBouton(b){
     if(b===null)return '—';
-    return ['A','B','X','Y','LB','RB','LT','RT','Select','Start','L3','R3','Haut','Bas','Gauche','Droite'][b]||'Bouton '+b;
+    return ['A / ✕','B / ○','X / □','Y / △','LB','RB','LT','RT','Select','Start','L3','R3','Haut','Bas','Gauche','Droite'][b]||'Bouton '+b;
   },
   dessiner(){
     const menu=document.getElementById('menu');
@@ -71,7 +73,8 @@ const MENU={
     }else if(this.ecran==='pause'){
       creer('h2','','Pause',p);
       bouton('Reprendre',()=>this.aller(null));
-      bouton('Inventaire et carte',()=>{this.aller(null);if(etat==='jeu')INV.ouvert=true});
+      bouton('Inventaire',()=>{this.aller(null);presser('KeyI')});
+      bouton('Carte',()=>{this.aller(null);presser('KeyC')});
       bouton('Options',()=>this.options('son'));
       bouton('Recommencer',()=>this.aller('confirmer'));
       bouton('Écran titre',()=>this.aller('titre'));
