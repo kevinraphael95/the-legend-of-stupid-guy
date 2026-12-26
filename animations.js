@@ -43,30 +43,27 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
   g.restore();
 }
 
-/* Sol : fondu pixel par pixel entre zones voisines */
+/* Sol : fondu en trame de pixels (matrice de Bayer) entre zones voisines */
 const TEINTES={prairie:null,foret:'rgba(10,60,40,.3)',lac:'rgba(30,110,160,.25)',donjon:null};
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const FONDS={};
 function fond(){
   const id=pos.join();
   if(FONDS[id])return FONDS[id];
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
   const k=c.getContext('2d');k.imageSmoothingEnabled=false;
-  const ici=BIOMES[pos[1]][pos[0]], P=3, portee=T*.75;
+  const ici=BIOMES[pos[1]][pos[0]], P=3, portee=T*1.5;
   for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
     let biome=ici, poids=0;
     for(const [dx,dy,d] of [[-1,0,x],[1,0,W*T-P-x],[0,-1,y],[0,1,H*T-P-y]]){
       const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee); // 50/50 pile au bord
       if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
     }
-    const tx=x/T|0, ty=y/T|0, v=hasard(tx,ty)%11;
-    const pixel=(zone,alpha)=>{
-      const donjon=zone==='donjon', n=donjon?(v?48:49):(v===0?2:v<3?1:0);
-      k.globalAlpha=alpha;
-      k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,1,1,x,y,P,P);
-      if(TEINTES[zone]){k.fillStyle=TEINTES[zone];k.fillRect(x,y,P,P)}
-    };
-    pixel(ici,1);
-    if(poids>0)pixel(biome,poids); // mélange progressif, sans trame
+    if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
+    const tx=x/T|0, ty=y/T|0, v=hasard(tx,ty)%11, donjon=biome==='donjon';
+    const n=donjon?(v?48:49):(v===0?2:v<3?1:0);
+    k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,1,1,x,y,P,P);
+    if(TEINTES[biome]){k.fillStyle=TEINTES[biome];k.fillRect(x,y,P,P)}
   }
   if(VILLE.complete&&DONJON.complete)FONDS[id]=c; // on ne garde que si les images sont chargées
   return c;
