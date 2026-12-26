@@ -12,12 +12,13 @@ const SON={
     if(this.ctx.state==='suspended')this.ctx.resume();
   },
   couper(){this.muet=!this.muet;if(this.sortie)this.sortie.gain.value=this.muet?0:.5},
-  env(source,duree,vol,quand){
+  env(source,duree,vol,quand,filtre){
     const c=this.ctx, t=c.currentTime+quand, v=c.createGain();
     v.gain.setValueAtTime(.0001,t);
     v.gain.exponentialRampToValueAtTime(vol,t+.01);
     v.gain.exponentialRampToValueAtTime(.0001,t+duree);
-    source.connect(v);v.connect(this.sortie);source.start(t);source.stop(t+duree);
+    if(filtre){source.connect(filtre);filtre.connect(v)}else source.connect(v);
+    v.connect(this.sortie);source.start(t);source.stop(t+duree);
   },
   note(f1,f2,duree,type='square',vol=.2,quand=0){
     if(!this.ctx)return;
@@ -30,7 +31,7 @@ const SON={
     const s=this.ctx.createBufferSource(), f=this.ctx.createBiquadFilter(), t=this.ctx.currentTime;
     s.buffer=this.bruit;f.type='bandpass';
     f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+duree);
-    s.connect(f);this.env(f,duree,vol,0);s.start();
+    this.env(s,duree,vol,0,f);
   },
   epee(){this.souffle(600,3500,.18,.5)},
   impact(){this.souffle(900,200,.12,.7);this.note(180,70,.12)},
