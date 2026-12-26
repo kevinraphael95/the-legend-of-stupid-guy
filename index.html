@@ -9,13 +9,27 @@
 <body>
   <h1>The Legend of Stupid Guy</h1>
   <canvas id="jeu" width="720" height="528"></canvas>
-  <p>Flèches ou ZQSD : bouger · Espace : épée · I : inventaire · R : recommencer · M : son</p>
-  <button id="manette"></button>
+  <p>Flèches ou ZQSD : bouger · Espace : épée · I : inventaire · Échap : paramètres</p>
+  <button id="ouvrir">⚙️ Paramètres</button>
+  <div id="menu" hidden><div class="panneau">
+    <h2>Paramètres</h2>
+    <h3>Son</h3>
+    <label class="ligne">Volume général<input type="range" id="general" min="0" max="100" step="5"><output id="general-v"></output></label>
+    <label class="ligne">Bruitages<input type="range" id="bruitages" min="0" max="100" step="5"><output id="bruitages-v"></output></label>
+    <label class="ligne">Ambiance<input type="range" id="ambiance" min="0" max="100" step="5"><output id="ambiance-v"></output></label>
+    <h3>Manette</h3>
+    <label class="ligne">Activer la manette<input type="checkbox" id="opt-manette"></label>
+    <h3>Contrôles (clavier / manette)</h3>
+    <div id="controles"></div>
+    <p>Clique sur une case puis appuie sur la nouvelle touche. Les flèches et le stick restent toujours actifs.</p>
+    <div class="bas"><button id="fermer">Reprendre</button><button id="relancer">Recommencer la partie</button><button id="reinit">Réglages par défaut</button></div>
+  </div></div>
   <div id="pad">
     <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="Space">⚔️</button><button data-k="KeyI">🎒</button><button data-k="KeyR">↻</button><button data-k="KeyM">🔊</button>
   </div>
   <script src="animations.js"></script>
   <script src="sounds.js"></script>
+  <script src="menu.js"></script>
   <script src="interface.js"></script>
   <script src="game.js"></script>
 </body>

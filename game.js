@@ -81,7 +81,7 @@ const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 function maj(dt){
   const h=heros;
   h.marche=false;
-  if(etat!=='jeu'||INV.ouvert||FX.glisse)return;
+  if(etat!=='jeu'||MENU.ouvert||INV.ouvert||FX.glisse)return;
   const a=(...k)=>k.some(c=>touches.has(c));
   const dx=a('ArrowRight','KeyD')-a('ArrowLeft','KeyA'), dy=a('ArrowDown','KeyS')-a('ArrowUp','KeyW');
   if(dx||dy){
@@ -136,7 +136,9 @@ function maj(dt){
 
 function presser(code){
   SON.activer();
-  if(code==='KeyM'||code==='Semicolon')return SON.couper(); // M en QWERTY / AZERTY
+  if(code==='Escape'&&!INV.ouvert)return MENU.basculer();
+  if(MENU.ouvert)return;
+  if(code==='KeyM')return SON.couper();
   if(code==='KeyR')return nouveau();
   if(etat==='jeu'&&!FX.glisse){
     if(code==='KeyI'||code==='Tab'||(code==='Escape'&&INV.ouvert)){INV.ouvert=!INV.ouvert;return}
@@ -146,10 +148,18 @@ function presser(code){
   touches.add(code);
 }
 addEventListener('keydown',e=>{
-  if(e.code==='Space'||e.code==='Tab'||e.code.startsWith('Arrow'))e.preventDefault();
-  if(!e.repeat)presser(e.code);
+  if(MENU.attente?.type==='touches'){
+    e.preventDefault();
+    if(e.code==='Escape'){MENU.attente=null;MENU.dessiner()}else MENU.assigner(e.code);
+    return;
+  }
+  const code=MENU.traduire(e.code);
+  if(MENU.ouvert){if(code==='Escape'){e.preventDefault();MENU.basculer()}return} // le reste : navigateur
+  if(!code)return;
+  e.preventDefault();
+  if(!e.repeat)presser(code);
 });
-addEventListener('keyup',e=>touches.delete(e.code));
+addEventListener('keyup',e=>touches.delete(MENU.traduire(e.code)));
 addEventListener('blur',()=>touches.clear());
 document.querySelectorAll('#pad button').forEach(b=>{
   b.onpointerdown=()=>presser(b.dataset.k);

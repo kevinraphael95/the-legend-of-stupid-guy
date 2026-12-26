@@ -1,24 +1,31 @@
 /* Bruitages synthétisés (Web Audio) : aucun fichier son à télécharger. M : couper */
 const SON={
-  ctx:null, sortie:null, bruit:null, muet:false, attente:2,
+  ctx:null, sortie:null, fx:null, amb:null, bus:null, bruit:null, muet:false, attente:2,
   activer(){
     if(!this.ctx){
       const c=this.ctx=new (window.AudioContext||window.webkitAudioContext)();
-      this.sortie=c.createGain();this.sortie.gain.value=this.muet?0:.5;this.sortie.connect(c.destination);
+      this.sortie=c.createGain();this.sortie.connect(c.destination);
+      this.fx=c.createGain();this.amb=c.createGain();this.fx.connect(this.sortie);this.amb.connect(this.sortie);
+      this.regler();
       this.bruit=c.createBuffer(1,c.sampleRate,c.sampleRate);
       const d=this.bruit.getChannelData(0);
       for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     }
     if(this.ctx.state==='suspended')this.ctx.resume();
   },
-  couper(){this.muet=!this.muet;if(this.sortie)this.sortie.gain.value=this.muet?0:.5},
+  couper(){this.muet=!this.muet;this.regler()},
+  regler(){
+    if(!this.ctx)return;
+    this.sortie.gain.value=this.muet?0:REGLAGES.general/100*.8;
+    this.fx.gain.value=REGLAGES.bruitages/100;this.amb.gain.value=REGLAGES.ambiance/100;
+  },
   env(source,duree,vol,quand,filtre){
     const c=this.ctx, t=c.currentTime+quand, v=c.createGain();
     v.gain.setValueAtTime(.0001,t);
     v.gain.exponentialRampToValueAtTime(vol,t+.01);
     v.gain.exponentialRampToValueAtTime(.0001,t+duree);
     if(filtre){source.connect(filtre);filtre.connect(v)}else source.connect(v);
-    v.connect(this.sortie);source.start(t);source.stop(t+duree);
+    v.connect(this.bus||this.fx);source.start(t);source.stop(t+duree);
   },
   note(f1,f2,duree,type='square',vol=.2,quand=0){
     if(!this.ctx)return;
@@ -48,8 +55,10 @@ const SON={
     this.attente-=dt;
     if(this.attente>0)return;
     this.attente=1.5+Math.random()*3;
+    this.bus=this.amb;
     if(donjon)this.note(1400,500,.12,'sine',.15);
     else for(let i=0;i<3;i++){const f=2200+Math.random()*900;this.note(f,f*1.3,.08,'sine',.06,i*.11)}
+    this.bus=null;
   }
 };
 addEventListener('pointerdown',()=>SON.activer());

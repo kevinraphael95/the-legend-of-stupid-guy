@@ -35,27 +35,26 @@ const INV={
 };
 
 const MANETTE={
-  active:true, avant:{},
+  avant:{},
   lire(){
-    const p=this.active&&[...(navigator.getGamepads?.()||[])].find(Boolean);
-    const b=i=>!!p&&!!p.buttons[i]?.pressed, axe=i=>p?p.axes[i]||0:0;
-    const etats={
-      ArrowLeft:b(14)||axe(0)<-.4, ArrowRight:b(15)||axe(0)>.4,
-      ArrowUp:b(12)||axe(1)<-.4, ArrowDown:b(13)||axe(1)>.4,
-      Space:b(0)||b(2), KeyI:b(3)||b(9), Escape:b(1), KeyR:b(8)
-    };
+    const p=REGLAGES.manette&&[...(navigator.getGamepads?.()||[])].find(Boolean);
+    const b=i=>i!==null&&!!p&&!!p.buttons[i]?.pressed, axe=i=>p?p.axes[i]||0:0;
+    if(MENU.attente?.type==='boutons'){ // remappage : on attend un nouvel appui
+      const i=p?p.buttons.findIndex((x,n)=>x.pressed&&!this.avant['b'+n]):-1;
+      if(i>=0)MENU.assigner(i);
+    }
+    const etats={};
+    for(const [id,,code] of ACTIONS)etats[code]=b(REGLAGES.boutons[id]);
+    etats.ArrowLeft||=axe(0)<-.4;etats.ArrowRight||=axe(0)>.4;
+    etats.ArrowUp||=axe(1)<-.4;etats.ArrowDown||=axe(1)>.4;
+    if(b(1))etats.Escape=true; // B : fermer
+    const fermeture=b(1)&&!INV.ouvert&&!MENU.ouvert;
     for(const k in etats){ // on n'agit qu'au changement, pour ne pas gêner le clavier
       if(etats[k]===!!this.avant[k])continue;
-      if(etats[k])presser(k);else touches.delete(k);
+      if(!etats[k])touches.delete(k);
+      else if(!MENU.attente&&!(k==='Escape'&&fermeture))MENU.ouvert?MENU.naviguer(k):presser(k);
     }
     this.avant=etats;
+    p&&p.buttons.forEach((x,n)=>this.avant['b'+n]=x.pressed);
   }
 };
-try{MANETTE.active=localStorage.getItem('manette')!=='non'}catch{}
-const boutonManette=document.getElementById('manette');
-const afficherManette=()=>boutonManette.textContent='🎮 Manette : '+(MANETTE.active?'activée':'désactivée');
-boutonManette.onclick=()=>{
-  MANETTE.active=!MANETTE.active;afficherManette();boutonManette.blur();
-  try{localStorage.setItem('manette',MANETTE.active?'oui':'non')}catch{}
-};
-afficherManette();
