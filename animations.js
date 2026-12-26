@@ -82,7 +82,7 @@ function sol(donjon){
         g.globalAlpha=.35+d*.25;g.fillRect(px+8+i*14+d*5,py+18+i*17,15,3);
       }
       g.globalAlpha=1;
-    }else if(!donjon&&c==='.'&&v>6){ // brins d'herbe qui ondulent
+    }else if(biomeCase(x,y)!=='donjon'&&c==='.'&&v>6){ // brins d'herbe qui ondulent
       g.strokeStyle='#2f7d46';g.lineWidth=2;g.beginPath();
       for(let i=-1;i<2;i++){
         const bx=px+T/2+i*6;
@@ -93,7 +93,17 @@ function sol(donjon){
   }));
 }
 
-function mur(x,y,donjon){
+/* Décor : sur la rangée de bord, une case sur deux prend le style de la zone voisine */
+const FEUILLAGE={prairie:'none',foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
+function biomeCase(x,y){
+  const ici=BIOMES[pos[1]][pos[0]];
+  if(hasard(x+3,y+5)%97%2)return ici;
+  const dx=x===0?-1:x===W-1?1:0, dy=y===0?-1:y===H-1?1:0;
+  return BIOMES[pos[1]+dy]?.[pos[0]+dx]||ici;
+}
+
+function mur(x,y){
+  const biome=biomeCase(x,y), donjon=biome==='donjon';
   const px=x*T+T/2, pied=(y+1)*T;
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     sprite(DONJON,40,px,pied);
@@ -105,6 +115,7 @@ function mur(x,y,donjon){
   const r=hasard(x,y), cache=heros.y+.9<y+1&&Math.abs(heros.x-x)<.8&&y-heros.y<1.6;
   const alpha=cache?.5:1, vent=Math.sin(FX.temps*1.3+x+y*.7)*.025;
   ombre(px+5,pied-7,23);
+  g.save();g.filter=FEUILLAGE[biome];
   if(r%5===0)sprite(VILLE,28,px,pied,{l:T*1.2,h:T*1.2,angle:vent,alpha});
   else{ // grand sapin sur deux tuiles
     const t=1+(r%3)*.08;
@@ -112,6 +123,7 @@ function mur(x,y,donjon){
     g.drawImage(VILLE,64,0,16,32,-T/2,-T*1.8,T,T*1.8);
     g.restore();
   }
+  g.restore();
 }
 
 function ennemi(o){
@@ -194,7 +206,7 @@ function scene(avecHero=true){
   // tout ce qui est debout est trié du fond vers l'avant
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
-    if(c==='#')debout.push([(y+1)*T,()=>mur(x,y,donjon)]);
+    if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
     if(c==='D')debout.push([(y+1)*T,()=>sprite(DONJON,45,x*T+T/2,(y+1)*T,{h:T+16})]);
   }));
   for(const o of salle.objets){
