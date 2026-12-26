@@ -52,7 +52,7 @@ function fond(){
   if(FONDS[id])return FONDS[id];
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
   const k=c.getContext('2d');k.imageSmoothingEnabled=false;
-  const ici=BIOMES[pos[1]][pos[0]], P=6, portee=T;
+  const ici=BIOMES[pos[1]][pos[0]], P=3, portee=T*1.5;
   for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
     let biome=ici, poids=0;
     for(const [dx,dy,d] of [[-1,0,x],[1,0,W*T-P-x],[0,-1,y],[0,1,H*T-P-y]]){
@@ -62,7 +62,7 @@ function fond(){
     if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
     const tx=x/T|0, ty=y/T|0, v=hasard(tx,ty)%11, donjon=biome==='donjon';
     const n=donjon?(v?48:49):(v===0?2:v<3?1:0);
-    k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,2,2,x,y,P,P);
+    k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,1,1,x,y,P,P);
     if(TEINTES[biome]){k.fillStyle=TEINTES[biome];k.fillRect(x,y,P,P)}
   }
   if(VILLE.complete&&DONJON.complete)FONDS[id]=c; // on ne garde que si les images sont chargées
