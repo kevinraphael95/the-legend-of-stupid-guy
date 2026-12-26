@@ -43,11 +43,36 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
   g.restore();
 }
 
+/* Sol : fondu en trame de pixels (matrice de Bayer) entre zones voisines */
+const TEINTES={prairie:null,foret:'rgba(10,60,40,.3)',lac:'rgba(30,110,160,.25)',donjon:null};
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const FONDS={};
+function fond(){
+  const id=pos.join();
+  if(FONDS[id])return FONDS[id];
+  const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
+  const k=c.getContext('2d');k.imageSmoothingEnabled=false;
+  const ici=BIOMES[pos[1]][pos[0]], P=6, portee=T*4;
+  for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
+    let biome=ici, poids=0;
+    for(const [dx,dy,d] of [[-1,0,x],[1,0,W*T-P-x],[0,-1,y],[0,1,H*T-P-y]]){
+      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee); // 50/50 pile au bord
+      if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
+    }
+    if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
+    const tx=x/T|0, ty=y/T|0, v=hasard(tx,ty)%11, donjon=biome==='donjon';
+    const n=donjon?(v?48:49):(v===0?2:v<3?1:0);
+    k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,2,2,x,y,P,P);
+    if(TEINTES[biome]){k.fillStyle=TEINTES[biome];k.fillRect(x,y,P,P)}
+  }
+  if(VILLE.complete&&DONJON.complete)FONDS[id]=c; // on ne garde que si les images sont chargées
+  return c;
+}
+
 function sol(donjon){
+  g.drawImage(fond(),0,0);
   salle.sol.forEach((ligne,y)=>ligne.forEach((c,x)=>{
     const v=hasard(x,y)%11, px=x*T, py=y*T;
-    const n=donjon?(v?48:49):(v===0?2:v<3?1:0), img=donjon?DONJON:VILLE;
-    g.drawImage(img,n%12*16,(n/12|0)*16,16,16,px,py,T,T);
     if(c==='~'){
       g.fillStyle='#2f6ea8';g.fillRect(px,py,T,T);
       if(salle.sol[y-1]?.[x]!=='~'){g.fillStyle='#4a3524';g.fillRect(px,py,T,9);g.fillStyle='#0005';g.fillRect(px,py+9,T,7)}
@@ -150,9 +175,7 @@ function lumiere(donjon){
     d.addColorStop(0,'rgba(10,30,40,.2)');d.addColorStop(1,'rgba(10,30,40,0)');
     g.fillStyle=d;g.fillRect(0,0,L,Ht);
   }
-  const s=g.createLinearGradient(0,0,L,Ht);
-  s.addColorStop(0,'rgba(255,220,130,.2)');s.addColorStop(.6,'rgba(255,220,130,0)');s.addColorStop(1,'rgba(20,20,80,.22)');
-  g.fillStyle=s;g.fillRect(0,0,L,Ht);
+  g.fillStyle='rgba(255,220,130,.07)';g.fillRect(0,0,L,Ht);
   g.fillStyle='#ffd45e'; // feuilles au vent
   for(let i=0;i<14;i++){
     g.fillRect((i*137+FX.temps*(18+i%5*6))%L,(i*89+FX.temps*12+Math.sin(FX.temps*2+i)*18)%Ht,5,3);
