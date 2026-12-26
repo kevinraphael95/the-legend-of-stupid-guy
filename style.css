@@ -9,15 +9,22 @@ button{font:inherit;color:inherit;background:#24382b;border:2px solid #4a6b53;bo
 button:hover{background:#31503c}
 :focus-visible{outline:3px solid #ffd86b;outline-offset:2px}
 #ouvrir{margin-top:.4rem}
-#menu{position:fixed;inset:0;background:#000b;display:flex;padding:1rem;overflow:auto;z-index:2}
+#menu{position:fixed;inset:0;background:#06100bd9;display:flex;padding:1rem;overflow:auto;z-index:2}
 #menu[hidden]{display:none}
-.panneau{margin:auto;width:min(100%,32rem);background:#1b2c22;border:4px solid #4a6b53;border-radius:.6rem;padding:1rem;text-align:left}
-h2,h3{color:#ffd86b}
-h2{text-align:center}
-h3{margin:.8rem 0 .3rem;border-bottom:2px solid #35513d}
-.ligne{display:grid;grid-template-columns:1fr 7rem 7rem;gap:.5rem;align-items:center;margin:.25rem 0}
+#menu.titre{background:linear-gradient(#06100b99,#06100bf2)}
+.panneau{margin:auto;width:min(100%,32rem);display:flex;flex-direction:column;gap:.5rem}
+.options .panneau,.confirmer .panneau{background:#1b2c22;border:4px solid #ffd86b;box-shadow:0 0 0 4px #14201a,0 0 0 8px #4a6b53;padding:1rem}
+h2{color:#ffd86b;font-size:2rem;letter-spacing:.05em;text-shadow:0 4px #0009}
+.logo{font-size:clamp(2rem,8vw,3.4rem);line-height:1.1;margin-bottom:1.5rem}
+.choix{background:none;border:0;font-size:1.5rem;font-weight:700;padding:.4rem}
+.choix:hover{background:none}
+.choix:focus-visible,.choix:focus{outline:0;color:#ffd86b;background:linear-gradient(90deg,transparent,#ffd86b33,transparent)}
+.choix:focus::before{content:"▶ "}
+.choix:focus::after{content:" ◀"}
+.onglets{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:4px solid #4a6b53}
+.onglets button{border:0;border-radius:.4rem .4rem 0 0;font-weight:700}
+.onglets .actif{background:#ffd86b;color:#14201a}
+.ligne{display:grid;grid-template-columns:1fr 8rem 7rem;gap:.5rem;align-items:center;text-align:left}
 input[type=range]{width:100%;accent-color:#ffd86b}
-input[type=checkbox]{width:1.3rem;height:1.3rem;accent-color:#ffd86b}
 .attente{background:#ffd86b;color:#14201a}
-.panneau p{font-size:.85rem;color:#b9c9bd;margin:.5rem 0}
-.bas{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.aide{font-size:.8rem;color:#b9c9bd;margin-top:.8rem}

@@ -15,8 +15,9 @@ try{
   if(s)REGLAGES={...REGLAGES,...s,touches:{...REGLAGES.touches,...s.touches},boutons:{...REGLAGES.boutons,...s.boutons}};
 }catch{}
 
+const ONGLETS=[['son','Son'],['manette','Manette'],['controles','Contrôles']];
 const MENU={
-  ouvert:false, attente:null, clavier:null,
+  ouvert:false, ecran:'titre', onglet:'son', origine:'titre', attente:null, clavier:null,
   sauver(){try{localStorage.setItem('reglages',JSON.stringify(REGLAGES))}catch{}SON.regler()},
   /* touche physique -> code compris par le jeu */
   traduire(code){
@@ -24,11 +25,23 @@ const MENU={
     if(a)return a[2];
     return code.startsWith('Arrow')||code==='Escape'||code==='Tab'?code:null;
   },
-  basculer(){
-    this.ouvert=!this.ouvert;this.attente=null;touches.clear();
-    document.getElementById('menu').hidden=!this.ouvert;
-    if(this.ouvert){this.dessiner();document.querySelector('#menu input').focus()}
-    else document.activeElement?.blur();
+  aller(ecran){
+    this.ouvert=!!ecran;this.attente=null;touches.clear();
+    document.getElementById('menu').hidden=!ecran;
+    if(!ecran){document.activeElement?.blur();return}
+    this.ecran=ecran;this.dessiner();
+  },
+  basculer(){this.ouvert?this.retour():this.aller('pause')},
+  retour(){
+    if(this.ecran==='options')this.aller(this.origine);
+    else if(this.ecran==='confirmer')this.aller('pause');
+    else if(this.ecran==='pause')this.aller(null);
+  },
+  options(onglet){this.origine=this.ecran;this.onglet=onglet;this.aller('options')},
+  changerOnglet(sens){
+    if(this.ecran!=='options')return;
+    const i=ONGLETS.findIndex(o=>o[0]===this.onglet);
+    this.onglet=ONGLETS[(i+sens+ONGLETS.length)%ONGLETS.length][0];this.attente=null;this.dessiner();
   },
   nomTouche(c){
     return this.clavier?.get(c)?.toUpperCase()||{Space:'Espace',Escape:'Échap',Semicolon:'M'}[c]||c.replace(/Key|Digit|Arrow/,'');
@@ -38,24 +51,73 @@ const MENU={
     return ['A','B','X','Y','LB','RB','LT','RT','Select','Start','L3','R3','Haut','Bas','Gauche','Droite'][b]||'Bouton '+b;
   },
   dessiner(){
-    for(const k of ['general','bruitages','ambiance']){
-      document.getElementById(k).value=REGLAGES[k];
-      document.getElementById(k+'-v').textContent=REGLAGES[k]+' %';
+    const menu=document.getElementById('menu');
+    // on garde le curseur en place seulement si on reste sur le même écran
+    const garde=this.vu===this.ecran?[...menu.querySelectorAll('button,input')].indexOf(document.activeElement):-1;
+    this.vu=this.ecran;
+    const creer=(balise,classe,texte,parent)=>{
+      const e=document.createElement(balise);e.className=classe;e.textContent=texte;parent.append(e);return e;
+    };
+    menu.textContent='';menu.className=this.ecran;
+    const p=creer('div','panneau','',menu);
+    const bouton=(texte,action,parent=p,classe='choix')=>{
+      const b=creer('button',classe,texte,parent);b.onclick=()=>{SON.activer();SON.pas();action()};return b;
+    };
+    if(this.ecran==='titre'){
+      creer('h2','logo','The Legend of Stupid Guy',p);
+      bouton('Jouer',()=>{nouveau();this.aller(null)});
+      bouton('Options',()=>this.options('son'));
+      bouton('Commandes',()=>this.options('controles'));
+    }else if(this.ecran==='pause'){
+      creer('h2','','Pause',p);
+      bouton('Reprendre',()=>this.aller(null));
+      bouton('Inventaire et carte',()=>{this.aller(null);if(etat==='jeu')INV.ouvert=true});
+      bouton('Options',()=>this.options('son'));
+      bouton('Recommencer',()=>this.aller('confirmer'));
+      bouton('Écran titre',()=>this.aller('titre'));
+    }else if(this.ecran==='confirmer'){
+      creer('h2','','Recommencer ?',p);
+      creer('p','','La progression de cette partie sera perdue.',p);
+      bouton('Non',()=>this.aller('pause'));
+      bouton('Oui, recommencer',()=>{nouveau();this.aller(null)});
+    }else{
+      const barre=creer('div','onglets','',p);
+      for(const [id,nom] of ONGLETS)bouton(nom,()=>{this.onglet=id;this.attente=null;this.dessiner()},barre,id===this.onglet?'actif':'');
+      if(this.onglet==='son')this.pageSon(p,creer);
+      else if(this.onglet==='manette')this.pageManette(p,creer,bouton);
+      else this.pageControles(p,creer,bouton);
+      bouton('Retour',()=>this.retour());
     }
-    document.getElementById('opt-manette').checked=REGLAGES.manette;
-    const zone=document.getElementById('controles');zone.textContent='';
+    creer('p','aide','↑ ↓ choisir · Entrée / A valider · Échap / B retour'+(this.ecran==='options'?' · A-E / LB-RB onglets':''),p);
+    const liste=[...menu.querySelectorAll('button,input')];
+    liste.forEach(e=>e.onmouseenter=()=>e.focus());
+    (liste[garde]||liste[0])?.focus();
+  },
+  pageSon(p,creer){
+    for(const [k,nom] of [['general','Volume général'],['bruitages','Bruitages'],['ambiance','Ambiance']]){
+      const l=creer('label','ligne',nom,p), c=creer('input','','',l), v=creer('output','',REGLAGES[k]+' %',l);
+      Object.assign(c,{type:'range',min:0,max:100,step:5,value:REGLAGES[k]});
+      c.oninput=()=>{REGLAGES[k]=+c.value;v.textContent=c.value+' %';SON.activer();this.sauver()};
+      if(k==='bruitages')c.onchange=()=>SON.cle(); // aperçu du volume
+    }
+  },
+  pageManette(p,creer,bouton){
+    const pad=[...(navigator.getGamepads?.()||[])].find(Boolean);
+    bouton('Manette : '+(REGLAGES.manette?'activée':'désactivée'),()=>{REGLAGES.manette=!REGLAGES.manette;this.sauver();this.dessiner()});
+    creer('p','',pad?'Détectée : '+pad.id:'Aucune manette détectée (appuie sur un bouton pour la réveiller).',p);
+  },
+  pageControles(p,creer,bouton){
+    const tete=creer('div','ligne','',p);
+    for(const t of ['Action','Clavier','Manette'])creer('b','',t,tete);
     for(const [id,nom] of ACTIONS){
-      const ligne=document.createElement('div');ligne.className='ligne';
-      const s=document.createElement('span');s.textContent=nom;ligne.append(s);
+      const ligne=creer('div','ligne','',p);creer('span','',nom,ligne);
       for(const type of ['touches','boutons']){
-        const b=document.createElement('button'), att=this.attente?.id===id&&this.attente.type===type;
-        b.textContent=att?'Appuie…':type==='touches'?this.nomTouche(REGLAGES.touches[id]):this.nomBouton(REGLAGES.boutons[id]);
-        if(att)b.className='attente';
-        b.onclick=()=>{this.attente={id,type};this.dessiner()};
-        ligne.append(b);
+        const att=this.attente?.id===id&&this.attente.type===type;
+        const texte=att?'Appuie…':type==='touches'?this.nomTouche(REGLAGES.touches[id]):this.nomBouton(REGLAGES.boutons[id]);
+        bouton(texte,()=>{this.attente={id,type};this.dessiner()},ligne,att?'attente':'');
       }
-      zone.append(ligne);
     }
+    bouton('Réglages par défaut',()=>{REGLAGES=defauts();this.sauver();this.dessiner()});
   },
   assigner(valeur){
     const {id,type}=this.attente, liste=REGLAGES[type];
@@ -63,28 +125,24 @@ const MENU={
     if(autre)liste[autre]=liste[id]; // déjà prise : on échange
     liste[id]=valeur;this.attente=null;this.sauver();this.dessiner();
   },
-  /* navigation du menu à la manette */
+  /* navigation au clavier et à la manette */
   naviguer(code){
-    if(code==='Escape')return this.basculer();
-    const liste=[...document.querySelectorAll('#menu input,#menu button')], el=document.activeElement, i=liste.indexOf(el);
-    if(code==='ArrowDown')liste[(i+1)%liste.length].focus();
-    else if(code==='ArrowUp')liste[(i-1+liste.length)%liste.length].focus();
-    else if(el?.type==='range'&&(code==='ArrowLeft'||code==='ArrowRight')){
-      el.value=+el.value+(code==='ArrowRight'?10:-10);el.dispatchEvent(new Event('input'));
-    }else if(code==='ArrowRight')liste[(i+1)%liste.length].focus();
-    else if(code==='ArrowLeft')liste[(i-1+liste.length)%liste.length].focus();
+    if(code==='Escape')return this.retour();
+    const liste=[...document.querySelectorAll('#menu button,#menu input')], el=document.activeElement, i=liste.indexOf(el);
+    const aller=s=>liste[(i+s+liste.length)%liste.length]?.focus();
+    const cote=code==='ArrowRight'?1:code==='ArrowLeft'?-1:0;
+    if(code==='ArrowDown')aller(1);
+    else if(code==='ArrowUp')aller(-1);
+    else if(cote&&el?.type==='range'){el.value=+el.value+cote*10;el.oninput();el.onchange?.()}
+    else if(cote)aller(cote);
     else if(code==='Space')el?.click();
+  },
+  toucheMenu(e){
+    if(e.code==='Tab')return;
+    e.preventDefault();
+    if(e.code==='KeyQ'||e.code==='KeyE')return this.changerOnglet(e.code==='KeyQ'?-1:1);
+    const code=e.code==='Enter'?'Space':this.traduire(e.code);
+    if(code)this.naviguer(code);
   }
 };
-
-for(const k of ['general','bruitages','ambiance'])document.getElementById(k).oninput=e=>{
-  REGLAGES[k]=+e.target.value;SON.activer();MENU.sauver();
-  document.getElementById(k+'-v').textContent=REGLAGES[k]+' %';
-};
-document.getElementById('bruitages').onchange=()=>SON.cle(); // aperçu du volume
-document.getElementById('opt-manette').onchange=e=>{REGLAGES.manette=e.target.checked;MENU.sauver()};
-document.getElementById('reinit').onclick=()=>{REGLAGES=defauts();MENU.sauver();MENU.dessiner()};
-document.getElementById('fermer').onclick=()=>MENU.basculer();
-document.getElementById('ouvrir').onclick=()=>MENU.basculer();
-document.getElementById('relancer').onclick=()=>{MENU.basculer();nouveau()};
 navigator.keyboard?.getLayoutMap?.().then(m=>MENU.clavier=m).catch(()=>{});

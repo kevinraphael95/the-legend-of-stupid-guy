@@ -54,6 +54,7 @@ const MANETTE={
       if(!etats[k])touches.delete(k);
       else if(!MENU.attente&&!(k==='Escape'&&fermeture))MENU.ouvert?MENU.naviguer(k):presser(k);
     }
+    if(MENU.ouvert&&p)for(const [n,s] of [[4,-1],[5,1]])if(p.buttons[n]?.pressed&&!this.avant['b'+n])MENU.changerOnglet(s);
     this.avant=etats;
     p&&p.buttons.forEach((x,n)=>this.avant['b'+n]=x.pressed);
   }

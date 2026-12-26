@@ -154,7 +154,7 @@ addEventListener('keydown',e=>{
     return;
   }
   const code=MENU.traduire(e.code);
-  if(MENU.ouvert){if(code==='Escape'){e.preventDefault();MENU.basculer()}return} // le reste : navigateur
+  if(MENU.ouvert)return MENU.toucheMenu(e);
   if(!code)return;
   e.preventDefault();
   if(!e.repeat)presser(code);
@@ -172,4 +172,4 @@ function boucle(t){
   MANETTE.lire();maj(dt);FX.maj(dt);
   dessiner();requestAnimationFrame(boucle);
 }
-nouveau();requestAnimationFrame(boucle);
+nouveau();MENU.aller('titre');requestAnimationFrame(boucle);
