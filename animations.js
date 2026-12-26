@@ -61,7 +61,8 @@ function fond(){
     let biome=ici, poids=0;
     for(const [dx,dy,d,o,le] of [[-1,0,x,O,y],[1,0,W*T-P-x,E,y],[0,-1,y,N,x],[0,1,H*T-P-y,S,x]]){
       if(!o||le<o[0]||le>=o[1])continue; // uniquement dans l'ouverture
-      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee); // 50/50 pile au bord
+      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], rampe=Math.min(T,(o[1]-o[0])/2), cote=Math.min(1,(le-o[0]+P)/rampe,(o[1]-le)/rampe);
+      const w=.5*(1-d/portee)*cote; // s'estompe vers l'intérieur et sur les côtés
       if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
     }
     if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
