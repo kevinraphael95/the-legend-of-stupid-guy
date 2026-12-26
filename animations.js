@@ -52,7 +52,7 @@ function fond(){
   if(FONDS[id])return FONDS[id];
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
   const k=c.getContext('2d');k.imageSmoothingEnabled=false;
-  const ici=BIOMES[pos[1]][pos[0]], P=6, portee=T*4;
+  const ici=BIOMES[pos[1]][pos[0]], P=6, portee=T;
   for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
     let biome=ici, poids=0;
     for(const [dx,dy,d] of [[-1,0,x],[1,0,W*T-P-x],[0,-1,y],[0,1,H*T-P-y]]){
