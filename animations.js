@@ -5,7 +5,13 @@ DONJON.src='assets/tilemap_dungeon_packed.png';
 const ENNEMIS=[108,121,122,120]; // gelée, fantôme, araignée, chauve-souris
 
 const FX={
-  temps:0, secousse:0, fondu:0, parts:[],
+  temps:0, secousse:0, fondu:0, parts:[], glisse:null,
+  glisser(dx,dy){
+    scene(false);
+    const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
+    image.getContext('2d').drawImage(g.canvas,0,0);
+    this.glisse={dx,dy,image,p:0};
+  },
   eclats(x,y,couleur,n=8,force=3){
     for(let i=0;i<n;i++){
       const a=Math.random()*7, v=Math.random()*force;
@@ -13,7 +19,9 @@ const FX={
     }
   },
   maj(dt){
-    this.temps+=dt;this.secousse=Math.max(0,this.secousse-dt);this.fondu=Math.max(0,this.fondu-dt*3);
+    this.temps+=dt;
+    if(this.glisse&&(this.glisse.p+=dt/.6)>=1)this.glisse=null;
+    this.secousse=Math.max(0,this.secousse-dt);this.fondu=Math.max(0,this.fondu-dt*3);
     for(const p of this.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z=Math.max(0,p.z+p.vz*dt);p.vz-=9*dt;p.vie-=dt}
     this.parts=this.parts.filter(p=>p.vie>0);
   }
@@ -151,8 +159,8 @@ function lumiere(donjon){
   }
 }
 
-function dessiner(){
-  const donjon=pos[1]===1;
+function scene(avecHero=true){
+  const donjon=salle.donjon;
   g.imageSmoothingEnabled=false;
   g.textAlign='center';g.textBaseline='middle';
   g.save();
@@ -161,25 +169,27 @@ function dessiner(){
   sol(donjon);
 
   // tout ce qui est debout est trié du fond vers l'avant
-  const scene=[];
+  const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
-    if(c==='#')scene.push([(y+1)*T,()=>mur(x,y,donjon)]);
-    if(c==='D')scene.push([(y+1)*T,()=>sprite(DONJON,45,x*T+T/2,(y+1)*T,{h:T+16})]);
+    if(c==='#')debout.push([(y+1)*T,()=>mur(x,y,donjon)]);
+    if(c==='D')debout.push([(y+1)*T,()=>sprite(DONJON,45,x*T+T/2,(y+1)*T,{h:T+16})]);
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
-    scene.push([py,()=>{
-      if(o.type!=='k'&&o.type!=='h')return ennemi(o);
+    debout.push([py,()=>{
+      if(!'khvo'.includes(o.type))return ennemi(o);
       const z=8+Math.sin(FX.temps*3)*5;
       const d=g.createRadialGradient(px,py-z-20,2,px,py-z-20,34);
       d.addColorStop(0,'rgba(255,240,150,.55)');d.addColorStop(1,'rgba(255,240,150,0)');
       g.fillStyle=d;g.fillRect(px-34,py-z-54,68,68);
       ombre(px,py,12);
-      sprite(o.type==='k'?VILLE:DONJON,o.type==='k'?117:115,px,py-z,{sx:Math.cos(FX.temps*2)*.3+.7});
+      const sx=Math.cos(FX.temps*2)*.3+.7;
+      if(o.type==='o'){g.fillStyle='#ffc93c';g.beginPath();g.ellipse(px,py-z-10,9*sx,9,0,0,7);g.fill();return}
+      sprite(o.type==='k'?VILLE:DONJON,{k:117,h:115,v:116}[o.type],px,py-z,{sx});
     }]);
   }
-  scene.push([heros.y*T+T*.9,hero]);
-  scene.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+  if(avecHero)debout.push([heros.y*T+T*.9,hero]);
+  debout.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
 
   for(const p of FX.parts){
     g.globalAlpha=Math.min(1,p.vie*3);g.fillStyle=p.couleur;
@@ -189,10 +199,22 @@ function dessiner(){
   lumiere(donjon);
   g.restore();
 
+}
+
+function dessiner(){
+  const t=FX.glisse, L=W*T, Ht=H*T;
+  if(t){
+    const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
+    g.drawImage(t.image,-t.dx*L*p,-t.dy*Ht*p);
+    g.save();g.translate(t.dx*L*(1-p),t.dy*Ht*(1-p));
+    g.beginPath();g.rect(0,0,L,Ht);g.clip();scene();g.restore();
+  }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
+  g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='#000a';g.fillRect(6,6,190,34);
   g.font='22px system-ui';g.fillStyle='#fff';
   g.fillText('❤️'.repeat(Math.max(0,heros.pv))+(heros.cle?' 🗝️':''),100,24);
+  if(INV.ouvert)INV.dessiner();
   if(etat!=='jeu'){
     g.fillStyle='#000c';g.fillRect(0,200,W*T,130);
     g.fillStyle='#ffd86b';g.font='bold 34px system-ui';
