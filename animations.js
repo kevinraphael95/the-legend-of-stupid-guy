@@ -43,9 +43,9 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
   g.restore();
 }
 
-/* Sol : fondu en trame de pixels (matrice de Bayer) entre zones voisines */
-const TEINTES={prairie:null,foret:'rgba(10,60,40,.3)',lac:'rgba(30,110,160,.25)',donjon:null};
+/* Sol : fondu en trame de pixels (Bayer), seulement aux passages */
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const TEINTES={prairie:null,foret:'rgba(10,60,40,.3)',lac:'rgba(30,110,160,.25)',donjon:null};
 const FONDS={};
 function fond(){
   const id=pos.join();
@@ -53,10 +53,16 @@ function fond(){
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
   const k=c.getContext('2d');k.imageSmoothingEnabled=false;
   const ici=BIOMES[pos[1]][pos[0]], P=3, portee=T*1.5;
+  const plan=generer(...pos);
+  // début et fin (en px) de l'ouverture de chaque bord, ou null si le bord est fermé
+  const ouverture=cases=>{const i=cases.map((c,i)=>c==='#'?-1:i).filter(i=>i>=0);return i.length?[i[0]*T,(i.at(-1)+1)*T]:null};
+  const O=ouverture(plan.map(l=>l[0])), E=ouverture(plan.map(l=>l[W-1])), N=ouverture([...plan[0]]), S=ouverture([...plan[H-1]]);
   for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
     let biome=ici, poids=0;
-    for(const [dx,dy,d] of [[-1,0,x],[1,0,W*T-P-x],[0,-1,y],[0,1,H*T-P-y]]){
-      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee); // 50/50 pile au bord
+    for(const [dx,dy,d,o,le] of [[-1,0,x,O,y],[1,0,W*T-P-x,E,y],[0,-1,y,N,x],[0,1,H*T-P-y,S,x]]){
+      if(!o)continue;
+      const ecart=Math.max(0,o[0]-le,le+P-o[1]); // distance à côté du passage
+      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], w=.5*(1-d/portee)*(1-ecart/(T/2)); // 50/50 pile au bord
       if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
     }
     if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
@@ -93,13 +99,15 @@ function sol(donjon){
   }));
 }
 
-/* Décor : sur la rangée de bord, une case sur deux prend le style de la zone voisine */
+/* Décor : au bord des passages, une case sur deux prend le style de la zone voisine */
 const FEUILLAGE={prairie:'none',foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
 function biomeCase(x,y){
   const ici=BIOMES[pos[1]][pos[0]];
   if(hasard(x+3,y+5)%97%2)return ici;
   const dx=x===0?-1:x===W-1?1:0, dy=y===0?-1:y===H-1?1:0;
-  return BIOMES[pos[1]+dy]?.[pos[0]+dx]||ici;
+  const libre=(i,j)=>salle.sol[j]?.[i]!==undefined&&salle.sol[j][i]!=='#';
+  const passage=dx?[-1,0,1].some(k=>libre(x,y+k)):[-1,0,1].some(k=>libre(x+k,y));
+  return passage&&BIOMES[pos[1]+dy]?.[pos[0]+dx]||ici;
 }
 
 function mur(x,y){
