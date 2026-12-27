@@ -68,8 +68,12 @@ const MENU={
     const bouton=(texte,action,parent=p,classe='choix')=>{
       const b=creer('button',classe,texte,parent);b.onclick=()=>{SON.activer();SON.pas();action()};return b;
     };
-    if(this.ecran==='titre'){
+    // le décor du titre reste derrière les options ouvertes depuis le titre
+    if(this.ecran==='titre'||this.ecran==='options'&&this.origine==='titre'){
+      menu.classList.add('sur-titre');
       const toile=creer('canvas','decor','',menu);menu.prepend(toile);CINEMA.titre(toile);
+    }
+    if(this.ecran==='titre'){
       const logo=creer('h2','logo','',p);
       creer('small','','The Legend of',logo);creer('span','','Stupid Guy',logo);
       const zone=creer('div','entrees','',p);
