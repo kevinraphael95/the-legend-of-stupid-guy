@@ -24,6 +24,39 @@ const CINEMA={
     };
     requestAnimationFrame(image);
   },
+  /* le marchand qu'on vient d'attaquer */
+  defi(){this.debut=performance.now();touches.clear();MENU.aller('marchand');SON.porte()},
+  scenDefi(p,creer,bouton){
+    const toile=creer('canvas','cine','',p);toile.width=480;toile.height=270;
+    const texte=creer('p','histoire replique','',p);
+    // court délai : la touche d'attaque encore enfoncée ne doit pas passer la scène
+    bouton('En garde !',()=>{if(performance.now()-this.debut>900)MENU.aller(null)});
+    const c=toile.getContext('2d'), phrase='« Oh, je vois. Tu as choisi la mort. »';
+    const image=()=>{
+      if(!toile.isConnected)return;
+      const t=(performance.now()-this.debut)/1000;
+      this.peindreDefi(c,t);
+      texte.textContent=phrase.slice(0,Math.max(0,t-.6)*22|0);
+      requestAnimationFrame(image);
+    };
+    requestAnimationFrame(image);
+  },
+  peindreDefi(c,t){
+    c.imageSmoothingEnabled=false;
+    const bloc=(x,y,l,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,l,h)};
+    bloc(0,0,480,270,'#160b28');
+    for(let i=0;i<26;i++){ // rayons magiques qui tournent
+      const a=i/26*6.283+t*.4;
+      c.strokeStyle=i%2?'rgba(180,92,255,.28)':'rgba(180,92,255,.12)';c.lineWidth=14;
+      c.beginPath();c.moveTo(240,135);c.lineTo(240+Math.cos(a)*330,135+Math.sin(a)*330);c.stroke();
+    }
+    const l=110+Math.min(1,t/1.4)*90, y=245+Math.sin(t*3)*4; // gros plan qui se rapproche
+    c.drawImage(tuileSeule(DONJON,84),1,1,16,16,240-l/2,y-l,l,l);
+    if(t>1.2){const p=l/16;bloc(240-p*2,y-l+p*8,p*2,p,'#ff3b3b');bloc(240+p,y-l+p*8,p*2,p,'#ff3b3b')} // yeux rouges
+    for(let i=0;i<16;i++)bloc((i*83)%480,270-((t*60+i*47)%270),5,5,'#c77dff');
+    bloc(0,0,480,24,'#000');bloc(0,246,480,24,'#000'); // bandes de cinéma
+    if(t>1.2&&t<1.45)bloc(0,0,480,270,'rgba(255,255,255,.55)');
+  },
   lancer(){this.plan=0;this.debut=performance.now();MENU.aller('intro')},
   peindre(c,plan,t){
     c.imageSmoothingEnabled=false;

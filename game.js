@@ -126,7 +126,7 @@ function bouger(e,dx,dy){
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
 function blesser(o,degats,dx,dy){
-  if(o.type==='M')facher(o);
+  if(o.type==='M'){facher(o);CINEMA.defi()}
   o.pv-=degats+heros.force;o.touche=.4;
   bouger(o,dx,dy);
   FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=Math.max(FX.secousse,.12);SON.impact();

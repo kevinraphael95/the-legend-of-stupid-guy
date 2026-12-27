@@ -34,3 +34,6 @@ input[type=range]{width:100%;accent-color:#ffd86b}
 .intro .histoire{min-height:3.5em}
 .intro{background:#06100b}
 #menu.intro{background:#06100b}
+#menu.marchand{background:#06030cf2}
+.marchand .panneau{text-align:center;gap:1rem}
+.replique{font-size:1.4rem;font-weight:700;color:#d9a8ff;min-height:2em}
