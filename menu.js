@@ -38,7 +38,7 @@ const MENU={
   retour(){
     if(this.ecran==='options')this.aller(this.origine);
     else if(this.ecran==='intro')this.aller('titre');
-    else if(this.ecran==='marchand')this.aller(null);
+    else if(this.ecran==='marchand'){if(CINEMA.fini)this.aller(null)} // pas avant la fin de la réplique
     else if(this.ecran==='confirmer')this.aller('pause');
     else if(this.ecran==='pause')this.aller(null);
   },
