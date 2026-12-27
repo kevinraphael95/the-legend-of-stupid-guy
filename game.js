@@ -193,6 +193,9 @@ function maj(dt){
   h.marche=false;
   if(MENU.ouvert||INV.ouvert||FX.glisse)return;
   if(etat!=='jeu'){if((fin-=dt)<=0)nouveau();return}
+  // première rencontre avec un boss : il se présente
+  const chef=salle.objets.find(o=>o.type==='B'&&!o.marchand&&!o.presente);
+  if(chef){chef.presente=true;CINEMA.defi(chef.sprite);return}
   const a=c=>touches.has(c);
   const dx=a('ArrowRight')-a('ArrowLeft'), dy=a('ArrowDown')-a('ArrowUp');
   if(dx||dy){
