@@ -29,6 +29,34 @@ const FX={
 
 const hasard=(x,y)=>((x*374761+y*668265)^(x*y*1274))>>>0;
 
+/* Icônes en pixels, avec le même contour sombre que les tuiles Kenney (aucun emoji) */
+const DESSINS={
+  piece:['..jjj..','.jbbjj.','jbjjojj','jbjjojj','jbjjojj','.jjooj.','..jjj..'],
+  coeur:['.rr.rr.','rbrrrrr','rbrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],
+  vide:['.gg.gg.','ggggggg','ggggggg','ggggggg','.ggggg.','..ggg..','...g...'],
+  eclair:['....jj.','...jj..','..jj...','.jjjjj.','...jj..','..jj...','.jj....'],
+  botte:['.mmm...','.mbm...','.mmm...','.mmm...','.mmmmm.','.mmmmmm','.ooo.oo'],
+  crane:['.wwwww.','wwwwwww','wooWoow','wooWoow','wwwowww','.wwwww.','.w.w.w.']
+};
+const COULEURS={j:'#f2b632',b:'#fff3c4',o:'#a5651f',r:'#e4534b',g:'#4b4650',m:'#a9693f',w:'#e8ecf2',W:'#e8ecf2'};
+const TUILES={potion:[0,115],potionBleue:[0,116],cle:[1,117],force:[0,106]};
+const ICONES={'💪':'force','⚡':'eclair','👢':'botte','💖':'coeur','🧪':'potion','🗝️':'cle'};
+function icone(nom,x,y,taille=24){ // (x,y) = centre
+  nom=ICONES[nom]||nom;
+  if(TUILES[nom]){
+    const [ville,n]=TUILES[nom], t=taille*1.3;
+    g.drawImage(ville?VILLE:DONJON,n%12*16,(n/12|0)*16,16,16,x-t/2,y-t/2,t,t);
+    return;
+  }
+  const d=DESSINS[nom], p=taille/7, x0=x-taille/2, y0=y-taille/2;
+  for(const contour of [true,false])d.forEach((l,j)=>[...l].forEach((c,i)=>{
+    if(c==='.')return;
+    const b=contour?p*.6:0;
+    g.fillStyle=contour?'#3f2631':COULEURS[c];
+    g.fillRect(x0+i*p-b,y0+j*p-b,p+b*2+.5,p+b*2+.5);
+  }));
+}
+
 function ombre(x,y,l,a=.3){
   g.fillStyle=`rgba(0,0,0,${a})`;
   g.beginPath();g.ellipse(x,y,l,l*.38,0,0,7);g.fill();
@@ -71,8 +99,8 @@ function porte(x,y){
   }
   // indice de ce qui attend derrière
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
-  if(r.type==='boss'){g.font='20px system-ui';g.fillText('💀',cx,cy)}
-  if(r.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');g.fillStyle='#ffd45e';g.beginPath();g.arc(cx,cy-3,4,0,7);g.fill()}
+  if(r.type==='boss')icone('crane',cx,cy,20);
+  if(r.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');icone('piece',cx,cy-3,9)}
   if(r.type==='tresor')for(let i=0;i<5;i++){
     g.globalAlpha=.5+Math.sin(FX.temps*4+i*2)*.5;
     bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
@@ -233,9 +261,9 @@ function scene(avecHero=true){
         g.fillStyle='#6b4a2f';g.fillRect(px-24,py-32,48,42);g.fillStyle='#08050a';g.fillRect(px-19,py-27,38,32);return;
       }
       if(o.type==='m'||o.type==='a'){
-        ombre(px,py,14);g.font='30px system-ui';g.fillStyle='#fff';
-        g.fillText(o.ico||o.bonus.ico,px,py-22+Math.sin(FX.temps*3+o.x)*4);
-        if(o.prix){const prix=cout(o);g.font='bold 18px system-ui';g.fillStyle=heros.or>=prix?'#ffd86b':'#ff8080';g.fillText('🪙 '+prix,px,py+18)}
+        ombre(px,py,14);
+        icone(o.ico||o.bonus.ico,px,py-22+Math.sin(FX.temps*3+o.x)*4,28);
+        if(o.prix){const prix=cout(o);g.font='bold 18px system-ui';g.fillStyle=heros.or>=prix?'#ffd86b':'#ff8080';g.fillText(prix,px+9,py+18);icone('piece',px-13,py+18,14)}
         return;
       }
       const z=8+Math.sin(FX.temps*3)*5;
@@ -244,7 +272,7 @@ function scene(avecHero=true){
       g.fillStyle=d;g.fillRect(px-34,py-z-54,68,68);
       ombre(px,py,12);
       const sx=Math.cos(FX.temps*2)*.3+.7;
-      if(o.type==='o'){g.fillStyle='#ffc93c';g.beginPath();g.ellipse(px,py-z-10,9*sx,9,0,0,7);g.fill();return}
+      if(o.type==='o')return icone('piece',px,py-z-10,18);
       sprite(o.type==='k'?VILLE:DONJON,{k:117,h:115,v:116}[o.type],px,py-z,{sx});
     }]);
   }
@@ -278,8 +306,11 @@ function dessiner(){
   g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='#000a';g.fillRect(6,6,190,62);
   g.font='22px system-ui';g.fillStyle='#fff';
-  g.fillText('❤️'.repeat(Math.max(0,heros.pv))+'🖤'.repeat(Math.max(0,heros.max-heros.pv)),100,24);
-  g.font='18px system-ui';g.fillText('🪙 '+heros.or+'   🗝️ '+heros.cles+'   Ét. '+etage,100,52);
+  for(let i=0;i<heros.max;i++)icone(i<heros.pv?'coeur':'vide',24+i*26,23,20);
+  g.fillStyle='#fff';g.font='18px system-ui';
+  icone('piece',24,52,16);g.fillText(heros.or,48,52);
+  icone('cle',84,52,18);g.fillText(heros.cles,108,52);
+  g.fillText('Ét. '+etage,160,52);
   miniCarte(W*T-112,46,18,12);
   ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();

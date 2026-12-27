@@ -29,7 +29,9 @@ const INV={
     });
     g.fillStyle='#fff';g.font='22px system-ui';
     g.fillText('Armes : '+(heros.armes.map(a=>ARMES[a].nom).join(', ')||'aucune'),360,395);
-    g.fillText('🪙 '+heros.or+'    🗝️ '+heros.cles,360,320);g.fillText('Bonus : '+(heros.bonus.join(' ')||'aucun'),360,360);
+    icone('piece',310,320,18);g.fillText(heros.or,338,320);icone('cle',390,320,20);g.fillText(heros.cles,418,320);
+    g.fillText(heros.bonus.length?'Bonus :':'Aucun bonus',300,360);
+    heros.bonus.forEach((b,i)=>icone(b,370+i*30,360,20));
   },
   carte(){miniCarte(360,190,52,36)}
 };
