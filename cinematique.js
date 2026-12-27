@@ -26,23 +26,28 @@ const CINEMA={
   },
   /* le marchand qu'on vient d'attaquer, ou un boss qu'on rencontre (clé : sa tuile) */
   defis:{
-    84:{phrase:'« Oh, je vois. Tu as choisi la mort. »',rayons:'180,92,255'},
-    109:{phrase:'Le géant : « Tu vas avoir de gros problèmes. Plus gros que moi. »',rayons:'255,150,60'},
-    110:{phrase:'Le crabe : « J’en pince pour toi. On se serre la pince ? »',rayons:'255,70,90'},
-    111:{phrase:'L’encapuchonné : « J’ai invité des amis. Toi, tu n’en as pas, hein ? »',rayons:'80,220,140'}
+    84:{phrase:'Oh, je vois. Tu as choisi la mort.',rayons:'180,92,255'},
+    109:{phrase:'Tu vas avoir de gros problèmes. Plus gros que moi.',rayons:'255,150,60'},
+    110:{phrase:'J’en pince pour toi. On se serre la pince ?',rayons:'255,70,90'},
+    111:{phrase:'J’ai invité des amis. Toi, tu n’en as pas, hein ?',rayons:'80,220,140'}
   },
   defi(qui=84){this.qui=qui;this.debut=performance.now();touches.clear();MENU.aller('marchand');SON.porte()},
   scenDefi(p,creer,bouton){
     const toile=creer('canvas','cine','',p);toile.width=480;toile.height=270;
     const texte=creer('p','histoire replique','',p);
     // court délai : la touche d'attaque encore enfoncée ne doit pas passer la scène
-    bouton('En garde !',()=>{if(performance.now()-this.debut>900)MENU.aller(null)});
+    const garde=bouton('En garde !',()=>MENU.aller(null));
+    // le bouton n'apparaît qu'une fois la réplique finie
+    this.fini=false;garde.disabled=true;garde.style.visibility='hidden';
     const c=toile.getContext('2d'), {phrase}=this.defis[this.qui];
     const image=()=>{
       if(!toile.isConnected)return;
       const t=(performance.now()-this.debut)/1000;
       this.peindreDefi(c,t);
       texte.textContent=phrase.slice(0,Math.max(0,t-.6)*22|0);
+      if(!this.fini&&(t-.6)*22>=phrase.length){
+        this.fini=true;garde.disabled=false;garde.style.visibility='';garde.focus();
+      }
       requestAnimationFrame(image);
     };
     requestAnimationFrame(image);
