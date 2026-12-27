@@ -184,14 +184,22 @@ function eau(){
 }
 
 const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
+/* l'obstacle reste transparent un instant, puis redevient opaque en douceur */
+function transparence(x,y,cache){
+  const vus=salle.vus||={}, cle=x+','+y;
+  if(cache)vus[cle]=FX.temps;
+  const depuis=FX.temps-(vus[cle]??-9);
+  return .5+.5*Math.max(0,Math.min(1,(depuis-.5)/.3));
+}
 function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
   // héros, ennemi, objet ou bombe derrière : l'obstacle devient transparent
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
-  const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches,...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
+  const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches.filter(f=>!(f.dy>0&&Math.floor(f.x+.5)===x)),...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
+  const voile=transparence(x,y,cache);
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
-    const alpha=cache?.5:1;
+    const alpha=voile;
     sprite(DONJON,40,px,pied,{alpha});
     g.globalAlpha=alpha;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
     sprite(DONJON,40,px,pied-22,{alpha});
@@ -200,7 +208,7 @@ function mur(x,y){
   }
   const r=hasard(x,y);
   ombre(px+5,pied-7,23);
-  g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=cache?.5:1;
+  g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
   arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
   g.restore();
@@ -225,7 +233,7 @@ function ennemi(o){
     return;
   }
   if(o.sprite===108){const s=Math.sin(t);z=Math.max(0,s)*14;opts.sx=1-s*.18;opts.sy=1+s*.18}
-  else if(o.sprite===121){z=10+Math.sin(t*.5)*6;opts.alpha=.8;opts.angle=o.dx*.15;l=12}
+  else if(o.sprite===121){z=10+Math.sin(t*.5)*6;opts.alpha=o.fantome?.35:.8;opts.angle=o.dx*.15;l=12}
   else if(o.sprite===122){z=Math.abs(Math.sin(t*2))*3;opts.angle=Math.sin(t*2)*.12}
   else{z=16+Math.sin(t)*5;opts.sx=1+Math.sin(t*3)*.25;l=11}
   ombre(px,py,l,.3-z*.006);
@@ -290,6 +298,13 @@ function scene(avecHero=true){
   g.translate((Math.random()-.5)*s,(Math.random()-.5)*s);
   sol(donjon);
 
+  for(const t of salle.toiles||[]){ // toiles d'araignée
+    const x=t.x*T+T/2, y=t.y*T+T*.75;
+    g.strokeStyle='#eef2f6cc';g.lineWidth=2;g.beginPath();
+    for(let i=0;i<8;i++){g.moveTo(x,y);g.lineTo(x+Math.cos(i*.785)*28,y+Math.sin(i*.785)*19)}
+    for(const r of [10,19,27])for(let i=0;i<=8;i++)g[i?'lineTo':'moveTo'](x+Math.cos(i*.785)*r,y+Math.sin(i*.785)*r*.68);
+    g.stroke();
+  }
   dessinerZones();
 
   // tout ce qui est debout est trié du fond vers l'avant
