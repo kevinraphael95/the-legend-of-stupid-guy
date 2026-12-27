@@ -140,15 +140,6 @@ function sol(donjon){
     if(passage){
       g.drawImage(VILLE,0,0,16,16,px,py,T,T);
       if(TEINTES[salle.theme]){g.fillStyle=TEINTES[salle.theme];g.fillRect(px,py,T,T)}
-    }else if(c==='~'){
-      g.fillStyle='#2f6ea8';g.fillRect(px,py,T,T);
-      if(salle.sol[y-1]?.[x]!=='~'){g.fillStyle='#4a3524';g.fillRect(px,py,T,9);g.fillStyle='#0005';g.fillRect(px,py+9,T,7)}
-      g.fillStyle='#bfe6f7';
-      for(let i=0;i<2;i++){
-        const d=Math.sin(FX.temps*2+x*1.7+y+i*3);
-        g.globalAlpha=.35+d*.25;g.fillRect(px+8+i*14+d*5,py+18+i*17,15,3);
-      }
-      g.globalAlpha=1;
     }else if(!donjon&&c==='.'&&v>6){ // brins d'herbe qui ondulent
       g.strokeStyle='#2f7d46';g.lineWidth=2;g.beginPath();
       for(let i=-1;i<2;i++){
@@ -158,6 +149,38 @@ function sol(donjon){
       g.stroke();
     }
   }));
+  if(!salle.sol.some(l=>l.includes('~')))return;
+  g.drawImage(eau(),0,0);
+  g.fillStyle='#bfe6f7'; // reflets qui bougent
+  salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
+    if(c!=='~')return;
+    for(let i=0;i<2;i++){
+      const d=Math.sin(FX.temps*2+x*1.7+y+i*3);
+      g.globalAlpha=.3+d*.2;g.fillRect(x*T+10+i*12+d*5,y*T+17+i*16,12,3);
+    }
+  }));
+  g.globalAlpha=1;
+}
+/* rives arrondies et irrégulières, en pixels de 4 px, préparées une fois par salle */
+function eau(){
+  if(salle.eau)return salle.eau;
+  const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
+  const k=c.getContext('2d');
+  const plein=(x,y)=>salle.sol[y]?.[x]==='~'?1:0;
+  const niveau=(px,py)=>{ // > .5 : dans l'eau
+    const u=px/T-.5, v=py/T-.5, x=Math.floor(u), y=Math.floor(v), a=u-x, b=v-y;
+    const f=(plein(x,y)*(1-a)+plein(x+1,y)*a)*(1-b)+(plein(x,y+1)*(1-a)+plein(x+1,y+1)*a)*b;
+    return f&&f+.07*Math.sin(px*.11+py*.05)+.06*Math.sin(py*.14-px*.08);
+  };
+  for(let py=0;py<H*T;py+=4)for(let px=0;px<W*T;px+=4){
+    const f=niveau(px+2,py+2);
+    if(f<=.36)continue;
+    k.fillStyle=f<=.44?'#b39a62':f<=.5?'#8a6f45'
+      :niveau(px+2,py-8)<=.5?'#4a3524' // berge haute, côté nord
+      :f<=.62?'#4f97bd':f<=.85?'#2f6ea8':'#285f96';
+    k.fillRect(px,py,4,4);
+  }
+  return salle.eau=c;
 }
 
 const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
