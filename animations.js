@@ -10,7 +10,7 @@ const FX={
     scene(false);
     const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
     image.getContext('2d').drawImage(g.canvas,0,0);
-    this.glisse={dx,dy,image,p:0};
+    this.glisse={dx,dy,image,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
   },
   eclats(x,y,couleur,n=8,force=3){
     for(let i=0;i<n;i++){
@@ -314,7 +314,12 @@ function dessiner(){
     const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
     g.drawImage(t.image,-t.dx*L*p,-t.dy*Ht*p);
     g.save();g.translate(t.dx*L*(1-p),t.dy*Ht*(1-p));
-    g.beginPath();g.rect(0,0,L,Ht);g.clip();scene();g.restore();
+    g.beginPath();g.rect(0,0,L,Ht);g.clip();scene(false);g.restore();
+    // le héros marche de son ancienne place à la nouvelle, au rythme du décor
+    const {x,y}=heros;
+    heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
+    hero();
+    heros.x=x;heros.y=y;
   }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
   g.textAlign='center';g.textBaseline='middle';
