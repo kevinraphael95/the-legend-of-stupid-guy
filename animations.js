@@ -43,36 +43,30 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
   g.restore();
 }
 
-/* Sol : fondu en trame de pixels (Bayer), seulement aux passages */
-const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-const TEINTES={prairie:null,foret:'rgba(10,60,40,.3)',lac:'rgba(30,110,160,.25)',donjon:null};
+/* Sol : une ambiance par étage, préparée une fois */
+const TEINTES={foret:'rgba(10,60,40,.15)',lac:'rgba(30,110,160,.25)'};
 const FONDS={};
 function fond(){
-  const id=pos.join();
+  const id=salle.theme;
   if(FONDS[id])return FONDS[id];
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
   const k=c.getContext('2d');k.imageSmoothingEnabled=false;
-  const ici=BIOMES[pos[1]][pos[0]], P=3, portee=T*1.5;
-  const plan=generer(...pos);
-  // début et fin (en px) de l'ouverture de chaque bord, ou null si le bord est fermé
-  const ouverture=cases=>{const i=cases.map((c,i)=>c==='#'?-1:i).filter(i=>i>=0);return i.length?[i[0]*T,(i.at(-1)+1)*T]:null};
-  const O=ouverture(plan.map(l=>l[0])), E=ouverture(plan.map(l=>l[W-1])), N=ouverture([...plan[0]]), S=ouverture([...plan[H-1]]);
-  for(let y=0;y<H*T;y+=P)for(let x=0;x<W*T;x+=P){
-    let biome=ici, poids=0;
-    for(const [dx,dy,d,o,le] of [[-1,0,x,O,y],[1,0,W*T-P-x,E,y],[0,-1,y,N,x],[0,1,H*T-P-y,S,x]]){
-      if(!o||le<o[0]||le>=o[1])continue; // uniquement dans l'ouverture
-      const voisin=BIOMES[pos[1]+dy]?.[pos[0]+dx], rampe=Math.min(T,(o[1]-o[0])/2), cote=Math.min(1,(le-o[0]+P)/rampe,(o[1]-le)/rampe);
-      const w=.5*(1-d/portee)*cote; // s'estompe vers l'intérieur et sur les côtés
-      if(voisin&&voisin!==ici&&w>poids){poids=w;biome=voisin}
-    }
-    if((BAYER[(y/P%4)*4+x/P%4]+.5)/16>=poids)biome=ici;
-    const tx=x/T|0, ty=y/T|0, v=hasard(tx,ty)%11, donjon=biome==='donjon';
-    const n=donjon?(v?48:49):(v===0?2:v<3?1:0);
-    k.drawImage(donjon?DONJON:VILLE,n%12*16+(x%T)/3,(n/12|0)*16+(y%T)/3,1,1,x,y,P,P);
-    if(TEINTES[biome]){k.fillStyle=TEINTES[biome];k.fillRect(x,y,P,P)}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const v=hasard(x,y)%11, n=id==='donjon'?(v?48:49):(v===0?2:v<3?1:0);
+    k.drawImage(id==='donjon'?DONJON:VILLE,n%12*16,(n/12|0)*16,16,16,x*T,y*T,T,T);
   }
-  if(VILLE.complete&&DONJON.complete)FONDS[id]=c; // on ne garde que si les images sont chargées
+  if(TEINTES[id]){k.fillStyle=TEINTES[id];k.fillRect(0,0,W*T,H*T)}
+  if(VILLE.complete&&DONJON.complete)FONDS[id]=c;
   return c;
+}
+
+/* porte : passage sombre, barreaux tant qu'il reste des ennemis, cadenas si fermée à clé */
+function porte(x,y){
+  const r=derriere(x,y), px=x*T, py=y*T;
+  g.fillStyle={boss:'#8b1e2d',tresor:'#c9992e',boutique:'#2e7d5b'}[r.type]||'#6b4a2f';g.fillRect(px,py,T,T);
+  g.fillStyle='#120c10';g.fillRect(px+7,py+7,T-14,T-14);
+  if(!nettoyee()||!heros.armes.length){g.fillStyle='#b9c2cc';for(let i=0;i<4;i++)g.fillRect(px+9+i*9,py+5,4,T-10)}
+  else if(r.verrou){g.font='24px system-ui';g.fillText('🔒',px+T/2,py+T/2)}
 }
 
 function sol(donjon){
@@ -99,9 +93,9 @@ function sol(donjon){
   }));
 }
 
-const FEUILLAGE={prairie:'none',foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
+const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
 function mur(x,y){
-  const biome=BIOMES[pos[1]][pos[0]], donjon=biome==='donjon';
+  const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     sprite(DONJON,40,px,pied);
@@ -131,9 +125,9 @@ function ennemi(o){
   if(o.type==='B'){
     const s=Math.sin(t*.6);
     ombre(px,py,34,.4);
-    sprite(DONJON,109,px,py,{...opts,l:T*2,h:T*2,sx:1-s*.04,sy:1+s*.06});
+    sprite(DONJON,o.sprite,px,py,{...opts,l:T*2,h:T*2,sx:1-s*.04,sy:1+s*.06});
     g.fillStyle='#000a';g.fillRect(px-41,py-T*2-14,82,9);
-    g.fillStyle='#e4534b';g.fillRect(px-39,py-T*2-12,78*o.pv/8,5);
+    g.fillStyle='#e4534b';g.fillRect(px-39,py-T*2-12,78*Math.max(0,o.pv)/o.max,5);
     return;
   }
   if(o.sprite===108){const s=Math.sin(t);z=Math.max(0,s)*14;opts.sx=1-s*.18;opts.sy=1+s*.18}
@@ -206,13 +200,23 @@ function scene(avecHero=true){
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
     if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
-    if(c==='D')debout.push([(y+1)*T,()=>sprite(DONJON,45,x*T+T/2,(y+1)*T,{h:T+16})]);
+    if(c==='P')porte(x,y);
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
     debout.push([py,()=>{
       if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py)}
-      if(!'khvo'.includes(o.type))return ennemi(o);
+      if(ennemiVivant(o))return ennemi(o);
+      if(o.type==='M'){ombre(px,py,18);return sprite(DONJON,84,px,py)}
+      if(o.type==='T'){ // trappe vers l'étage suivant
+        g.fillStyle='#6b4a2f';g.fillRect(px-24,py-32,48,42);g.fillStyle='#08050a';g.fillRect(px-19,py-27,38,32);return;
+      }
+      if(o.type==='m'||o.type==='a'){
+        ombre(px,py,14);g.font='30px system-ui';g.fillStyle='#fff';
+        g.fillText(o.ico||o.bonus.ico,px,py-22+Math.sin(FX.temps*3+o.x)*4);
+        if(o.prix){g.font='bold 18px system-ui';g.fillStyle=heros.or>=o.prix?'#ffd86b':'#ff8080';g.fillText('🪙 '+o.prix,px,py+18)}
+        return;
+      }
       const z=8+Math.sin(FX.temps*3)*5;
       const d=g.createRadialGradient(px,py-z-20,2,px,py-z-20,34);
       d.addColorStop(0,'rgba(255,240,150,.55)');d.addColorStop(1,'rgba(255,240,150,0)');
@@ -232,6 +236,10 @@ function scene(avecHero=true){
   }
   g.globalAlpha=1;
   ARSENAL.dessiner();
+  for(const b of salle.boules){
+    g.fillStyle='#e4534b';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,9,0,7);g.fill();
+    g.fillStyle='#ffd0a0';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,4,0,7);g.fill();
+  }
   lumiere(donjon);
   g.restore();
 
@@ -247,15 +255,30 @@ function dessiner(){
   }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
   g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#000a';g.fillRect(6,6,190,34);
+  g.fillStyle='#000a';g.fillRect(6,6,190,62);
   g.font='22px system-ui';g.fillStyle='#fff';
-  g.fillText('❤️'.repeat(Math.max(0,heros.pv))+(heros.cle?' 🗝️':''),100,24);
+  g.fillText('❤️'.repeat(Math.max(0,heros.pv))+'🖤'.repeat(Math.max(0,heros.max-heros.pv)),100,24);
+  g.font='18px system-ui';g.fillText('🪙 '+heros.or+'   🗝️ '+heros.cles+'   Ét. '+etage,100,52);
+  miniCarte(W*T-112,46,18,12);
   ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();
-  if(etat!=='jeu'){
-    g.fillStyle='#000c';g.fillRect(0,200,W*T,130);
-    g.fillStyle='#ffd86b';g.font='bold 34px system-ui';
-    g.fillText(etat==='gagne'?'Le bois est sauvé !':'Tu es tombé…',W*T/2,245);
-    g.font='20px system-ui';g.fillText('R pour recommencer',W*T/2,295);
+  if(etat!=='jeu'){ // bref bandeau, puis une nouvelle partie démarre
+    g.fillStyle='#000c';g.fillRect(0,220,W*T,70);
+    g.fillStyle='#ffd86b';g.font='bold 30px system-ui';
+    g.fillText('Tombé à l’étage '+etage,W*T/2,255);
+  }
+}
+
+/* salles visitées et leurs voisines, comme dans Isaac */
+function miniCarte(ox,oy,cw,ch){
+  const vues=[...plan.values()];
+  for(const r of vues){
+    const voisine=vues.some(v=>v.salle&&Math.abs(v.x-r.x)+Math.abs(v.y-r.y)===1);
+    if(!r.salle&&!voisine)continue;
+    const x=ox+(r.x-4)*cw, y=oy+(r.y-1)*ch;
+    g.fillStyle=r.x===pos[0]&&r.y===pos[1]?'#fff':r.salle?'#8fa89a':'#46594d';
+    g.fillRect(x,y,cw-2,ch-2);
+    g.fillStyle={boss:'#e4534b',tresor:'#ffc93c',boutique:'#46c98b'}[r.type]||'';
+    if(['boss','tresor','boutique'].includes(r.type))g.fillRect(x+cw/2-3,y+ch/2-3,4,4);
   }
 }

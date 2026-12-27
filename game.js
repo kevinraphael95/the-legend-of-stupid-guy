@@ -1,155 +1,224 @@
+/* Roguelike : étages générés au hasard, sans fin. # mur, ~ eau, . sol, P porte */
 const g=document.getElementById('jeu').getContext('2d'), T=48, W=15, H=11;
+const THEMES=['foret','lac','donjon'], GX=9, GY=7;
+const DIRS=[[0,-1,7,0],[0,1,7,H-1],[-1,0,0,5],[1,0,W-1,5]]; // dx, dy, case de la porte
+const AMELIOS=[
+  {ico:'💪',nom:'Force : +1 dégât',effet:h=>h.force++},
+  {ico:'⚡',nom:'Cadence : attaques plus rapides',effet:h=>h.cadence*=.8},
+  {ico:'👢',nom:'Bottes : plus rapide',effet:h=>h.allure+=.6},
+  {ico:'💖',nom:'Cœur : +1 cœur maximum',effet:h=>{h.max++;h.pv++}}
+];
+const hz=n=>Math.random()*n|0, parmi=l=>l[hz(l.length)];
+let salle, pos, heros, etat, etage, plan, fin=0, touches=new Set();
 
-/* Monde de 4 x 3 zones : # arbre ou mur, ~ eau, . sol, e ennemi, C coffre, k clé, h potion rouge, v potion bleue, D porte, B gardien */
-const MX=4, MY=3;
-const BIOMES=[['prairie','foret','lac','foret'],['foret','prairie','foret','lac'],['foret','lac','prairie','donjon']];
-function generer(x,y){
-  let graine=(x+1)*7919+(y+1)*104729;
-  const alea=n=>(graine=(graine*48271)%2147483647)%n;
-  const b=BIOMES[y][x], boss=b==='donjon';
-  const m=Array.from({length:H},(_,j)=>Array.from({length:W},(_,i)=>i===0||j===0||i===W-1||j===H-1?'#':'.'));
-  const couloir=(i,j)=>(j>=4&&j<=6)||(i>=6&&i<=8);
-  const poser=(c,i,j)=>{if(m[j][i]==='.'&&!couloir(i,j))m[j][i]=c;else return false;return true};
-  const semer=(c,n)=>{for(let essais=0;n>0&&essais<200;essais++)if(poser(c,2+alea(W-4),2+alea(H-4)))n--};
-  // passages vers les voisins (la zone du gardien n'a qu'une entrée, au nord)
-  const ferme=(i,j)=>i<0||j<0||i>=MX||j>=MY||BIOMES[j][i]==='donjon';
-  if(!boss){
-    for(const j of [4,5,6]){if(!ferme(x-1,y))m[j][0]='.';if(!ferme(x+1,y))m[j][W-1]='.'}
-    for(const i of [6,7,8]){if(!ferme(x,y-1))m[0][i]='.';if(!ferme(x,y+1))m[H-1][i]='.'}
-    if(y+1<MY&&BIOMES[y+1][x]==='donjon')m[H-1][7]='D';
-  }else m[0][7]='.';
-  const blocs={foret:11,prairie:3,lac:6,donjon:4}[b];
-  for(let n=0;n<blocs;n++){
-    const i=1+alea(W-3), j=1+alea(H-3), c=b==='lac'&&n<4?'~':'#';
-    for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])poser(c,i+u,j+v);
+function genererEtage(n){
+  const cible=Math.min(14,6+n+hz(2)), cle=(x,y)=>x+','+y;
+  for(;;){
+    const s=new Map([['4,3',{x:4,y:3,dist:0,type:'depart'}]]);
+    const voisins=(x,y)=>DIRS.filter(([dx,dy])=>s.has(cle(x+dx,y+dy))).length;
+    for(let i=0;i<500&&s.size<cible;i++){
+      const a=parmi([...s.values()]), [dx,dy]=parmi(DIRS), x=a.x+dx, y=a.y+dy;
+      if(x<0||y<0||x>=GX||y>=GY||s.has(cle(x,y))||voisins(x,y)!==1)continue;
+      s.set(cle(x,y),{x,y,dist:a.dist+1,type:'normale'});
+    }
+    const culs=[...s.values()].filter(r=>r.dist&&voisins(r.x,r.y)===1).sort((a,b)=>b.dist-a.dist);
+    if(culs.length<3||s.size<cible)continue;
+    culs[0].type='boss';
+    const [tresor,boutique]=culs.slice(1).sort(()=>Math.random()-.5);
+    tresor.type='tresor';tresor.verrou=true;boutique.type='boutique';boutique.verrou=n>1;
+    const normales=[...s.values()].filter(r=>r.type==='normale');
+    (parmi(normales)||s.get('4,3')).cle=true;
+    return s;
   }
-  if(boss){m[5][7]='B';semer('h',2)}
-  else{
-    if(x||y)semer('e',2+alea(3));else m[5][5]='C'; // coffre de départ, sans ennemi
-    if(x===2&&y===1)m[5][7]='C';
-    if(x===0&&y===2)semer('k',1);
-    if((x+y)%2)semer('h',1);
-    if(b==='lac')semer('v',1);
-  }
-  return m.map(l=>l.join(''));
 }
-
-let salle, pos, heros, etat, touches=new Set();
-const cache={};
-function charger(){
-  const id=pos.join(',');
-  if(!cache[id]){
-    const objets=[], donjon=BIOMES[pos[1]][pos[0]]==='donjon';
-    const sol=generer(...pos).map((l,y)=>[...l].map((c,x)=>{
-      if('ekhvBC'.includes(c)){
-        objets.push({type:c,x,y,pv:c==='B'?8:2,dx:0,dy:0,t:0,touche:0,
-          sprite:ENNEMIS[(objets.length+pos[0]+pos[1])%4],graine:Math.random()*7});
-        return '.';
-      }
-      return c;
-    }));
-    cache[id]={sol,objets,donjon};
+const ennemiVivant=o=>o.type==='e'||o.type==='B';
+const nettoyee=()=>!salle.objets.some(ennemiVivant);
+const creer=(x,y,type='e')=>{
+  const boss=type==='B', pv=boss?10+etage*4:2+(etage/2|0);
+  return {type,x,y,pv,max:pv,dx:0,dy:0,t:boss?1:.8,tir:2,touche:0,graine:Math.random()*7,
+    sprite:boss?[109,110,111][(etage-1)%3]:parmi([108,121,122,120])};
+};
+function remplir(r){
+  const theme=THEMES[(etage-1)%3], objets=[];
+  const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
+  for(const [dx,dy,x,y] of DIRS)if(plan.has((r.x+dx)+','+(r.y+dy)))sol[y][x]='P';
+  const libreIci=(x,y)=>sol[y][x]==='.'&&x!==7&&y!==5;
+  if(r.type==='normale'||r.type==='boss'){
+    for(let n=r.type==='boss'?0:2+hz(5);n>0;n--){
+      const i=2+hz(W-5), j=2+hz(H-5), c=theme==='lac'&&n%2?'~':'#';
+      for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])if(libreIci(i+u,j+v))sol[j+v][i+u]=c;
+    }
   }
-  salle=cache[id];
+  if(r.type==='normale')for(let n=2+hz(3)+Math.min(2,etage>>1),i=0;n>0&&i<200;i++){
+    const x=3+hz(W-6), y=3+hz(H-6);
+    if(sol[y][x]==='.'){objets.push(creer(x,y));n--}
+  }
+  if(r.type==='boss')objets.push(creer(7,3,'B'));
+  if(r.cle)objets.push({type:'k',x:7,y:5});
+  if(r.type==='depart'&&etage===1)objets.push({type:'C',x:5,y:5});
+  if(r.type==='tresor')objets.push(heros.armes.length<2?{type:'C',x:7,y:5}:{type:'a',x:7,y:5,bonus:parmi(AMELIOS)});
+  if(r.type==='boutique'){
+    objets.push({type:'M',x:7,y:3});
+    const bonus=parmi(AMELIOS);
+    [{ico:'🧪',prix:3,effet:h=>h.rouges++},{ico:'🗝️',prix:5,effet:h=>h.cles++},{ico:bonus.ico,prix:10,effet:bonus.effet,nom:bonus.nom}]
+      .forEach((a,i)=>objets.push({type:'m',x:4+i*3,y:6,...a}));
+  }
+  return {sol,objets,theme,donjon:theme==='donjon',type:r.type,net:false};
+}
+function charger(){
+  const r=plan.get(pos.join());
+  r.salle||=remplir(r);
+  salle=r.salle;salle.boules=[];
   FX.parts=[];ARSENAL.vider();
 }
+function descendre(){
+  etage++;plan=genererEtage(etage);pos=[4,3];
+  heros.x=7;heros.y=7;heros.grace=1;charger();FX.fondu=1;
+  ARSENAL.message='Étage '+etage;ARSENAL.duree=2;
+}
 function nouveau(){
-  for(const k in cache)delete cache[k];
-  pos=[0,0];heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cle:false,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
-    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0};
-  ARSENAL.duree=0;
-  etat='jeu';INV.ouvert=false;FX.glisse=null;FX.fondu=1;charger();
+  heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cles:0,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
+    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0,force:0,cadence:1,allure:4,bonus:[]};
+  etat='jeu';INV.ouvert=false;FX.glisse=null;etage=0;descendre();heros.x=3;heros.y=5;
 }
 function changer(dx,dy){
-  FX.glisser(dx,dy); // photo de l'ancienne zone avant de la quitter
-  pos[0]+=dx;pos[1]+=dy;
-  if(dx)heros.x=dx>0?0:W-1;else heros.y=dy>0?0:H-1;
-  heros.grace=1;charger(); // protégé à l'arrivée, sans clignoterSON.salle();
+  FX.glisser(dx,dy); // photo de l'ancienne salle avant de la quitter
+  pos=[pos[0]+dx,pos[1]+dy];
+  if(dx)heros.x=dx>0?1:W-2;else heros.y=dy>0?1:H-2; // devant la porte, pas dedans
+  heros.grace=1;charger();SON.salle();
 }
-function libre(x,y){
+/* salle située derrière la porte de la case (x,y) */
+function derriere(x,y){
+  const d=DIRS.find(d=>d[2]===x&&d[3]===y);
+  return d&&plan.get((pos[0]+d[0])+','+(pos[1]+d[1]));
+}
+function libre(x,y,joueur){
   // boîte un peu plus petite que la case
   return [[.15,.3],[.85,.3],[.15,.9],[.85,.9]].every(([a,b])=>{
     const cx=Math.floor(x+a), cy=Math.floor(y+b), c=salle.sol[cy]?.[cx];
-    if(c==='D'&&heros.cle){salle.sol[cy][cx]='.';FX.eclats(cx,cy,'#c9a06a',20);SON.porte();return true}
-    return c===undefined||c==='.';
+    if(c==='P'){
+      const r=derriere(cx,cy);
+      if(!joueur||!nettoyee()||!heros.armes.length)return false; // pas de sortie sans arme
+      if(r.verrou){
+        if(!heros.cles)return false;
+        heros.cles--;r.verrou=false;SON.porte();FX.eclats(cx,cy,'#ffc93c',20);
+      }
+      return true;
+    }
+    return c===undefined?joueur:c==='.';
   });
 }
 function bouger(e,dx,dy){
-  if(libre(e.x+dx,e.y))e.x+=dx;
-  if(libre(e.x,e.y+dy))e.y+=dy;
+  if(libre(e.x+dx,e.y,e===heros))e.x+=dx;
+  if(libre(e.x,e.y+dy,e===heros))e.y+=dy;
 }
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
-const ennemiVivant=o=>o.type==='e'||o.type==='B';
 function blesser(o,degats,dx,dy){
-  o.pv-=degats;o.touche=.4;bouger(o,dx,dy);
+  o.pv-=degats+heros.force;o.touche=.4;bouger(o,dx,dy);
   FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=Math.max(FX.secousse,.12);SON.impact();
-  if(o.pv>0)return;
+  if(o.pv>0||!salle.objets.includes(o))return;
   FX.eclats(o.x,o.y,'#b98cff',24,5);salle.objets.splice(salle.objets.indexOf(o),1);SON.mort();
-  salle.objets.push({type:'o',x:o.x,y:o.y});
-  if(o.type==='B'){etat='gagne';SON.gagne()}
+  if(Math.random()<.6)salle.objets.push({type:'o',x:o.x,y:o.y});
 }
 function toucherHeros(dx,dy){
   const h=heros;
   if(h.invincible>0||h.grace>0||etat!=='jeu')return;
   h.pv--;h.invincible=1.2;bouger(h,dx,dy);
   FX.eclats(h.x,h.y,'#ff4d4d',12);FX.secousse=.3;SON.blesse();
-  if(h.pv<=0){etat='perdu';SON.perdu()}
+  if(h.pv<=0){etat='perdu';fin=3;SON.perdu()}
 }
+function recompense(){
+  salle.net=true;
+  if(salle.type==='boss'){
+    salle.sol[5][7]='.';
+    salle.objets.push({type:'T',x:7,y:4},{type:'a',x:10,y:6,bonus:parmi(AMELIOS)},{type:'o',x:4,y:6},{type:'o',x:5,y:7});
+  }else if(salle.type==='normale'){
+    const n=Math.random(), type=n<.15?'k':n<.3?'h':n<.65?'o':null;
+    if(type)salle.objets.push({type,x:7,y:5});
+    SON.porte();
+  }
+}
+function ramasser(o){
+  const h=heros;
+  if(o.type==='m'){
+    if(h.or<o.prix)return false;
+    h.or-=o.prix;o.effet(h);if(o.nom)h.bonus.push(o.ico);
+  }else if(o.type==='a'){o.bonus.effet(h);h.bonus.push(o.bonus.ico);ARSENAL.message=o.bonus.nom;ARSENAL.duree=2.5}
+  else if(o.type==='k')h.cles++;
+  else if(o.type==='o')h.or++;
+  else o.type==='h'?h.rouges++:h.bleues++;
+  o.type==='o'||o.type==='k'?SON.cle():SON.coeur();
+  FX.eclats(o.x,o.y,'#ffe066',14);
+  return true;
+}
+
 function maj(dt){
   const h=heros;
   h.marche=false;
-  if(etat!=='jeu'||MENU.ouvert||INV.ouvert||FX.glisse)return;
-  const a=(...k)=>k.some(c=>touches.has(c));
-  const dx=a('ArrowRight','KeyD')-a('ArrowLeft','KeyA'), dy=a('ArrowDown','KeyS')-a('ArrowUp','KeyW');
+  if(MENU.ouvert||INV.ouvert||FX.glisse)return;
+  if(etat!=='jeu'){if((fin-=dt)<=0)nouveau();return}
+  const a=c=>touches.has(c);
+  const dx=a('ArrowRight')-a('ArrowLeft'), dy=a('ArrowDown')-a('ArrowUp');
   if(dx||dy){
     h.dx=dx;h.dy=dx?0:dy;h.marche=true;
     if(dx)h.gauche=dx<0;
-    const n=Math.hypot(dx,dy);const v=h.vitesse>0?6:4;
+    const n=Math.hypot(dx,dy), v=h.allure+(h.vitesse>0?2:0);
     bouger(h,dx/n*v*dt,dy/n*v*dt);
-    h.poussiere-=dt;
-    if(h.poussiere<=0){h.poussiere=.18;SON.pas();FX.eclats(h.x,h.y,'#d9cba855',2,.8)}
+    // aide à s'aligner sur les portes
+    const k=Math.min(1,dt*10);
+    if(!dy&&Math.abs(h.y-5)<.6&&(h.x<1.3||h.x>W-2.3))h.y+=(5-h.y)*k;
+    if(!dx&&Math.abs(h.x-7)<.6&&(h.y<1.3||h.y>H-2.3))h.x+=(7-h.x)*k;
+    if((h.poussiere-=dt)<=0){h.poussiere=.18;FX.eclats(h.x,h.y,'#d9cba855',2,.8)}
   }
   h.coup-=dt;h.invincible-=dt;h.grace-=dt;h.vitesse-=dt;
   SON.ambiance(dt,salle.donjon);
-  ARSENAL.maj(dt);
   if(h.x<-.4)return changer(-1,0);
   if(h.x>W-.6)return changer(1,0);
   if(h.y<-.4)return changer(0,-1);
   if(h.y>H-.6)return changer(0,1);
+  ARSENAL.maj(dt);
 
+  salle.boules=salle.boules.filter(b=>{
+    b.x+=b.dx*dt;b.y+=b.dy*dt;
+    if(proche(b,h.x,h.y,.45)){toucherHeros(b.dx*.1,b.dy*.1);return false}
+    return b.x>.5&&b.x<W-1.5&&b.y>.5&&b.y<H-1.5;
+  });
   for(const o of [...salle.objets]){
     const retirer=()=>salle.objets.splice(salle.objets.indexOf(o),1);
-    if('khvo'.includes(o.type)){
-      if(proche(o,h.x,h.y,.7)){
-        if(o.type==='k'){h.cle=true;SON.cle()}
-        else if(o.type==='o'){h.or++;SON.cle()}
-        else{o.type==='h'?h.rouges++:h.bleues++;SON.coeur()}
-        FX.eclats(o.x,o.y,'#ffe066',14);
-        retirer();
-      }
-      continue;
-    }
+    if(o.type==='M')continue;
     if(o.type==='C'){
       if(!o.ouvert&&proche(o,h.x,h.y,.9)&&h.armes.length<2)ARSENAL.ouvrir(o);
       continue;
     }
+    if(o.type==='T'){if(proche(o,h.x,h.y,.6))return descendre();continue}
+    if(!ennemiVivant(o)){
+      if(proche(o,h.x,h.y,.7)&&ramasser(o))retirer();
+      continue;
+    }
+    const boss=o.type==='B';
     o.t-=dt;o.touche-=dt;
+    if(boss&&(o.tir-=dt)<=0){ // le boss crache des boules en cercle
+      o.tir=Math.max(1.2,2.6-etage*.2);
+      const n=6+etage;
+      for(let i=0;i<n;i++){const an=i/n*6.283+o.graine;salle.boules.push({x:o.x,y:o.y,dx:Math.cos(an)*4,dy:Math.sin(an)*4})}
+      o.graine+=.4;
+    }
     if(o.t<=0){
-      const vise=o.type==='B'||proche(o,h.x,h.y,4);
+      const vise=boss||proche(o,h.x,h.y,5);
       const vx=vise?h.x-o.x:Math.random()-.5, vy=vise?h.y-o.y:Math.random()-.5, n=Math.hypot(vx,vy)||1;
       o.dx=vx/n;o.dy=vy/n;o.t=.6;
     }
-    const v=o.type==='B'?2:1.5;
+    const v=boss?1.8:1.4+etage*.1;
     if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
-    // les ennemis restent dans la salle
     o.x=Math.max(1,Math.min(W-2,o.x));o.y=Math.max(1,Math.min(H-2,o.y));
-    if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,o.type==='B'?1.1:.8)){
+    if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,boss?1.1:.8)){
       blesser(o,2,h.dx*.8,h.dy*.8); // l'épée tape fort et repousse
       if(o.pv<=0)continue;
     }
-    if(o.touche<=0&&proche(o,h.x,h.y,o.type==='B'?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
+    if(o.touche<=0&&proche(o,h.x,h.y,boss?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
   }
+  if(!salle.net&&nettoyee())recompense();
 }
 
 function presser(code){
@@ -162,7 +231,7 @@ function presser(code){
     if(code==='Escape'&&INV.ouvert){INV.ouvert=false;return}
     if(code==='KeyI'||code==='Tab'||code==='KeyC'){
       const vue=code==='KeyC'?'carte':'sac';
-      INV.ouvert=!(INV.ouvert&&INV.vue===vue);INV.vue=vue;return; // même bouton : on ferme
+      INV.ouvert=!(INV.ouvert&&INV.vue===vue);INV.vue=vue;return;
     }
     if(INV.ouvert)return INV.touche(code);
     if(code==='Space')ARSENAL.attaquer();

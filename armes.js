@@ -29,7 +29,7 @@ const ARSENAL={
     }else if(a==='arc'){
       this.fleches.push({x:h.x+h.dx*.5,y:h.y+h.dy*.5,dx:h.dx,dy:h.dy});SON.epee();
     }else{h.coup=.25;SON.epee()}
-    h.recharge=ARMES[a].delai;
+    h.recharge=ARMES[a].delai*h.cadence;
   },
   maj(dt){
     const h=heros;
@@ -39,7 +39,7 @@ const ARSENAL={
     this.fleches=this.fleches.filter(f=>{
       f.x+=f.dx*11*dt;f.y+=f.dy*11*dt;
       const c=salle.sol[Math.floor(f.y+.6)]?.[Math.floor(f.x+.5)];
-      if(c===undefined||c==='#'||c==='D')return false;
+      if(c===undefined||c==='#'||c==='P')return false;
       const o=salle.objets.find(o=>ennemiVivant(o)&&proche(o,f.x,f.y,o.type==='B'?.9:.6));
       if(o){blesser(o,1,f.dx*.3,f.dy*.3);return false}
       return true;

@@ -29,15 +29,9 @@ const INV={
     });
     g.fillStyle='#fff';g.font='22px system-ui';
     g.fillText('Armes : '+(heros.armes.map(a=>ARMES[a].nom).join(', ')||'aucune'),360,395);
-    g.fillText('🪙 '+heros.or,360,320);g.fillText(heros.cle?'🗝️ Clé trouvée':'Clé introuvable',360,360);
+    g.fillText('🪙 '+heros.or+'    🗝️ '+heros.cles,360,320);g.fillText('Bonus : '+(heros.bonus.join(' ')||'aucun'),360,360);
   },
-  carte(){ // seules les zones visitées sont colorées
-    for(let y=0;y<MY;y++)for(let x=0;x<MX;x++){
-      g.fillStyle=cache[x+','+y]?{prairie:'#8fc96b',foret:'#3f8a55',lac:'#3b7fc4',donjon:'#7b5b8f'}[BIOMES[y][x]]:'#24352b';
-      g.fillRect(122+x*120,130+y*92,116,88);
-      if(x===pos[0]&&y===pos[1]){g.fillStyle='#fff';g.beginPath();g.arc(180+x*120,174+y*92,10,0,7);g.fill()}
-    }
-  }
+  carte(){miniCarte(360,190,52,36)}
 };
 
 const MANETTE={
