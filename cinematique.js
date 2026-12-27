@@ -59,8 +59,9 @@ const CINEMA={
   },
   /* décor animé de l'écran titre : crépuscule, tour de la sorcière, héros sur sa colline */
   titre(toile){
-    toile.width=480;toile.height=270;
+    toile.width=720;toile.height=528; // même résolution que le jeu
     const c=toile.getContext('2d');
+    c.setTransform(2,0,0,2,-120,-12); // on cadre le centre du décor
     const image=()=>{
       if(!toile.isConnected)return;
       this.peindreTitre(c,performance.now()/1000);
@@ -89,7 +90,7 @@ const CINEMA={
     c.drawImage(tuileSeule(DONJON,85),1,1,16,16,222,156+Math.round(Math.sin(t*2)),36,36);
     c.drawImage(tuileSeule(DONJON,104),1,1,16,16,254,164+Math.round(Math.sin(t*2)),24,24);
     c.save();c.filter='brightness(.55)';
-    for(const [x,l] of [[10,54],[52,40],[430,42],[470,56]])sapin(x,278,l);
+    for(const [x,l] of [[70,54],[110,38],[372,40],[412,56]])sapin(x,278,l);
     c.restore();
     for(let i=0;i<18;i++){ // lucioles
       const x=(i*67+Math.sin(t*.7+i)*22)%480, y=250-((t*9+i*31)%100);
