@@ -191,12 +191,23 @@ function transparence(x,y,cache){
   const depuis=FX.temps-(vus[cle]??-9);
   return .5+.5*Math.max(0,Math.min(1,(depuis-.5)/.3));
 }
+/* une flèche ne compte que si elle passe derrière : pas si elle va se planter quelque part */
+function passeDerriere(f,x,y){
+  if(x===0||x===W-1||y===H-1)return false; // jamais les murs du bord
+  const cx=Math.floor(f.x+.5), cy=Math.floor(f.y+.6);
+  if(cy>=y)return false; // même rangée : elle tape dedans
+  for(let k=0;k<=3;k++){
+    const c=salle.sol[cy+f.dy*k]?.[cx+f.dx*k];
+    if(c===undefined||c==='#'||c==='P')return false;
+  }
+  return true;
+}
 function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
   // héros, ennemi, objet ou bombe derrière : l'obstacle devient transparent
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
-  const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches.filter(f=>!(f.dy>0&&Math.floor(f.x+.5)===x)),...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
+  const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches.filter(f=>passeDerriere(f,x,y)),...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
   const voile=transparence(x,y,cache);
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     const alpha=voile;
