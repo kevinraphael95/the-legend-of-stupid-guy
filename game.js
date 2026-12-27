@@ -38,12 +38,13 @@ const cout=o=>Math.ceil(o.prix*(1+.2*heros.meurtres)); // +20 % par marchand tu�
 const creer=(x,y,type='e')=>{
   const boss=type==='B', pv=boss?10+etage*4:2+(etage/2|0);
   return {type,x,y,pv,max:pv,dx:0,dy:0,t:boss?1:.8,tir:2,touche:0,graine:Math.random()*7,
+    motif:['charge','spirale','invocation'][(etage-1)%3],
     sprite:boss?[109,110,111][(etage-1)%3]:parmi([108,121,122,120])};
 };
 /* un marchand attaqué (ou méfiant) devient aussi fort qu'un boss */
 function facher(m){
   const pv=10+etage*4;
-  Object.assign(m,{type:'B',marchand:true,pv,max:pv,dx:0,dy:0,t:.5,tir:1.5,graine:0,sprite:84});
+  Object.assign(m,{type:'B',marchand:true,pv,max:pv,dx:0,dy:0,t:.5,tir:1.5,graine:0,sprite:84,motif:'magie'});
   ARSENAL.message='Le marchand se rebiffe !';ARSENAL.duree=2;
 }
 function remplir(r){
@@ -78,7 +79,7 @@ function remplir(r){
 function charger(){
   const r=plan.get(pos.join());
   r.salle||=remplir(r);
-  salle=r.salle;salle.boules=[];
+  salle=r.salle;salle.boules=[];salle.zones=[];
   FX.parts=[];ARSENAL.vider();
 }
 function descendre(){
@@ -203,11 +204,7 @@ function maj(dt){
   if(h.y>H-.6)return changer(0,1);
   ARSENAL.maj(dt);
 
-  salle.boules=salle.boules.filter(b=>{
-    b.x+=b.dx*dt;b.y+=b.dy*dt;
-    if(proche(b,h.x,h.y,.45)){toucherHeros(b.dx*.1,b.dy*.1);return false}
-    return b.x>.5&&b.x<W-1.5&&b.y>.5&&b.y<H-1.5;
-  });
+  majProjectiles(dt);
   for(const o of [...salle.objets]){
     const retirer=()=>salle.objets.splice(salle.objets.indexOf(o),1);
     if(o.type==='M'){
@@ -224,27 +221,24 @@ function maj(dt){
       if(proche(o,h.x,h.y,.7)&&ramasser(o))retirer();
       continue;
     }
-    const boss=o.type==='B';
-    o.t-=dt;o.touche-=dt;
-    if(boss&&(o.tir-=dt)<=0){ // le boss crache des boules en cercle
-      o.tir=Math.max(1.2,2.6-etage*.2);
-      const n=6+etage;
-      for(let i=0;i<n;i++){const an=i/n*6.283+o.graine;salle.boules.push({x:o.x,y:o.y,dx:Math.cos(an)*4,dy:Math.sin(an)*4})}
-      o.graine+=.4;
+    const boss=o.type==='B', gros=boss&&!o.marchand;
+    o.touche-=dt;
+    if(boss){if(o.touche<=0)MOTIFS[o.motif](o,dt)}
+    else{
+      if((o.t-=dt)<=0){
+        const vise=proche(o,h.x,h.y,5);
+        const vx=vise?h.x-o.x:Math.random()-.5, vy=vise?h.y-o.y:Math.random()-.5, n=Math.hypot(vx,vy)||1;
+        o.dx=vx/n;o.dy=vy/n;o.t=.6;
+      }
+      const v=1.4+etage*.1;
+      if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
+      o.x=Math.max(1,Math.min(W-2,o.x));o.y=Math.max(1,Math.min(H-2,o.y));
     }
-    if(o.t<=0){
-      const vise=boss||proche(o,h.x,h.y,5);
-      const vx=vise?h.x-o.x:Math.random()-.5, vy=vise?h.y-o.y:Math.random()-.5, n=Math.hypot(vx,vy)||1;
-      o.dx=vx/n;o.dy=vy/n;o.t=.6;
-    }
-    const v=boss?1.8:1.4+etage*.1;
-    if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
-    o.x=Math.max(1,Math.min(W-2,o.x));o.y=Math.max(1,Math.min(H-2,o.y));
-    if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,boss?1.1:.8)){
+    if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,gros?1.1:.8)){
       blesser(o,2,h.dx*.8,h.dy*.8); // l'épée tape fort et repousse
       if(o.pv<=0)continue;
     }
-    if(o.touche<=0&&proche(o,h.x,h.y,boss?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
+    if(o.touche<=0&&proche(o,h.x,h.y,gros?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
   }
   if(!salle.net&&nettoyee())recompense();
 }

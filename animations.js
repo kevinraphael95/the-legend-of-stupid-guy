@@ -185,12 +185,12 @@ function ennemi(o){
   const t=FX.temps*6+o.graine, px=o.x*T+T/2, py=o.y*T+T*.9;
   const opts={eclat:o.touche>.25,miroir:o.dx<0};
   let z=0, l=16;
-  if(o.type==='B'){
-    const s=Math.sin(t*.6);
-    ombre(px,py,34,.4);
-    sprite(DONJON,o.sprite,px,py,{...opts,l:T*2,h:T*2,sx:1-s*.04,sy:1+s*.06});
-    g.fillStyle='#000a';g.fillRect(px-41,py-T*2-14,82,9);
-    g.fillStyle='#e4534b';g.fillRect(px-39,py-T*2-12,78*Math.max(0,o.pv)/o.max,5);
+  if(o.type==='B'){ // le marchand garde sa taille, les vrais boss sont deux fois plus grands
+    const s=Math.sin(t*.6), l=o.marchand?T:T*2;
+    ombre(px,py,l*.36,.4);
+    sprite(DONJON,o.sprite,px,py,{...opts,eclat:opts.eclat||(o.prepare&&FX.temps%.2<.1),l,h:l,sx:1-s*.04,sy:1+s*.06});
+    g.fillStyle='#000a';g.fillRect(px-41,py-l-14,82,9);
+    g.fillStyle='#e4534b';g.fillRect(px-39,py-l-12,78*Math.max(0,o.pv)/o.max,5);
     return;
   }
   if(o.sprite===108){const s=Math.sin(t);z=Math.max(0,s)*14;opts.sx=1-s*.18;opts.sy=1+s*.18}
@@ -259,6 +259,8 @@ function scene(avecHero=true){
   g.translate((Math.random()-.5)*s,(Math.random()-.5)*s);
   sol(donjon);
 
+  dessinerZones();
+
   // tout ce qui est debout est trié du fond vers l'avant
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
@@ -300,7 +302,7 @@ function scene(avecHero=true){
   g.globalAlpha=1;
   ARSENAL.dessiner();
   for(const b of salle.boules){
-    g.fillStyle='#e4534b';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,9,0,7);g.fill();
+    g.fillStyle=b.couleur||'#e4534b';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,9,0,7);g.fill();
     g.fillStyle='#ffd0a0';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,4,0,7);g.fill();
   }
   lumiere(donjon);
