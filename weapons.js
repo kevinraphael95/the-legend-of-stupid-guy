@@ -61,7 +61,6 @@ const ARSENAL={
     sprite(VILLE,29,px,py,{l:T*.8,h:T*.8,sx:gonfle,sy:gonfle,eclat:t%.3<.15&&t<.7});
   },
   dessiner(){
-    for(const b of this.bombes)this.bombe(b.x,b.y,b.t);
     for(const f of this.fleches){
       g.save();g.translate(f.x*T+T/2,f.y*T+T/2);g.rotate(Math.atan2(f.dy,f.dx));
       g.fillStyle='#3b2416';g.fillRect(-16,-3,30,6);g.fillStyle='#e8c48a';g.fillRect(-15,-1,28,3);
