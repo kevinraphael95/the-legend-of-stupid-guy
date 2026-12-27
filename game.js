@@ -72,7 +72,7 @@ function remplir(r){
   // les champignons poussent dehors, pas dans le donjon
   if(r.type==='normale'&&theme!=='donjon'&&Math.random()<.45)for(let n=1+hz(2);n>0;n--)pousser(sol,objets);
   if(r.type==='boss')objets.push(creer(7,3,'B'));
-  if(r.cle)objets.push({type:'k',x:7,y:5});
+  if(r.cle)objets.push({type:'k',x:r.type==='tresor'?9:7,y:5});
   if(r.type==='depart'&&etage===1)objets.push({type:'C',x:5,y:5});
   if(r.type==='tresor')objets.push(heros.armes.filter(a=>a!=='bombes').length<2?{type:'C',x:7,y:5}:{type:'a',x:7,y:5,bonus:parmi(AMELIOS)});
   if(r.type==='boutique'){
@@ -137,8 +137,11 @@ function coinLibre(u,v,cx,cy,r=.35){
   return salle.sol[cy]?.[cx+(u<.5?-1:1)]==='.'&&salle.sol[cy+(v<.5?-1:1)]?.[cx]==='.';
 }
 function bouger(e,dx,dy){
-  if(libre(e.x+dx,e.y,e===heros,e.fantome))e.x+=dx;
-  if(libre(e.x,e.y+dy,e===heros,e.fantome))e.y+=dy;
+  // coffres solides (sauf pour un fantôme en train de traverser)
+  const coffre=(x,y)=>!e.fantome&&salle.objets.some(o=>o.type==='C'&&Math.abs(o.x-x)<.7&&Math.abs(o.y-y)<.55);
+  const passe=(x,y)=>libre(x,y,e===heros,e.fantome)&&(!coffre(x,y)||coffre(e.x,e.y));
+  if(passe(e.x+dx,e.y))e.x+=dx;
+  if(passe(e.x,e.y+dy))e.y+=dy;
 }
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
