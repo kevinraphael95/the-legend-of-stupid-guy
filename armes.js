@@ -2,7 +2,7 @@
 const ARMES={
   epee:{nom:'Épée',delai:.4},
   arc:{nom:'Arc',delai:.45},
-  bombes:{nom:'Bombes',delai:.5}
+  bombes:{nom:'Champignons',delai:.5} // explosifs, à munitions
 };
 const ARSENAL={
   fleches:[], bombes:[], booms:[], message:'', duree:0,
@@ -12,6 +12,7 @@ const ARSENAL={
     const libres=Object.keys(ARMES).filter(a=>!heros.armes.includes(a));
     const a=libres[Math.random()*libres.length|0];
     o.ouvert=true;
+    if(a==='bombes')heros.stock+=3;
     heros.arme=heros.armes.push(a)-1;heros.recharge=.3;
     this.message='Tu as trouvé : '+ARMES[a].nom+' !';this.duree=2.5;
     FX.eclats(o.x,o.y,'#ffe066',20);SON.cle();
@@ -35,7 +36,10 @@ const ARSENAL={
     const h=heros;
     h.recharge-=dt;this.duree-=dt;
     if(touches.has('Space'))this.attaquer();
-    if(h.stock<3&&(h.meche+=dt)>=4){h.stock++;h.meche=0}
+    // seule arme, plus de munitions, ennemis présents : un champignon pousse pour ne pas rester coincé
+    if(!h.stock&&h.armes.length===1&&h.armes[0]==='bombes'&&!nettoyee()&&!salle.objets.some(o=>o.type==='f')){
+      if((h.pousse+=dt)>=3){h.pousse=0;pousser(salle.sol,salle.objets)}
+    }
     this.fleches=this.fleches.filter(f=>{
       f.x+=f.dx*11*dt;f.y+=f.dy*11*dt;
       const c=salle.sol[Math.floor(f.y+.6)]?.[Math.floor(f.x+.5)];
@@ -55,13 +59,10 @@ const ARSENAL={
     });
     this.booms=this.booms.filter(b=>(b.t-=dt)>0);
   },
-  bombe(x,y,t){
-    const px=x*T+T/2, py=y*T+T*.75;
-    ombre(px,py+8,13);
-    g.fillStyle=t%.3<.15&&t<.7?'#e4534b':'#23232e';
-    g.beginPath();g.arc(px,py-4,12,0,7);g.fill();
-    g.strokeStyle='#c9a06a';g.lineWidth=3;g.beginPath();g.moveTo(px,py-15);g.quadraticCurveTo(px+4,py-24,px+10,py-22);g.stroke();
-    g.fillStyle='#ffe066';g.fillRect(px+8,py-26,5,5);
+  bombe(x,y,t){ // champignon qui gonfle et clignote avant d'éclater
+    const px=x*T+T/2, py=y*T+T*.9, gonfle=1+(1.2-t)*.35;
+    ombre(px,py,13);
+    sprite(VILLE,29,px,py,{l:T*.8,h:T*.8,sx:gonfle,sy:gonfle,eclat:t%.3<.15&&t<.7});
   },
   dessiner(){
     for(const b of this.bombes)this.bombe(b.x,b.y,b.t);

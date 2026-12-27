@@ -272,6 +272,7 @@ function scene(avecHero=true){
     debout.push([py,()=>{
       if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py)}
       if(ennemiVivant(o))return ennemi(o);
+      if(o.type==='f'){ombre(px,py,14);return sprite(VILLE,29,px,py)}
       if(o.type==='M'){ombre(px,py,18);return sprite(DONJON,84,px,py,{eclat:o.touche>.25,sy:1+Math.sin(FX.temps*3)*.03})}
       if(o.type==='T'){ // trappe vers l'étage suivant
         g.fillStyle='#6b4a2f';g.fillRect(px-24,py-32,48,42);g.fillStyle='#08050a';g.fillRect(px-19,py-27,38,32);return;

@@ -47,6 +47,13 @@ function facher(m){
   Object.assign(m,{type:'B',marchand:true,pv,max:pv,dx:0,dy:0,t:.5,tir:1.5,graine:0,sprite:84,motif:'magie'});
   ARSENAL.message='Le marchand se rebiffe !';ARSENAL.duree=2;
 }
+/* un bouquet de champignons sur une case libre */
+function pousser(sol,objets){
+  for(let i=0;i<60;i++){
+    const x=2+hz(W-4), y=2+hz(H-4);
+    if(sol[y][x]==='.'){objets.push({type:'f',x,y});FX.eclats(x,y,'#e4534b',8,2);return}
+  }
+}
 function remplir(r){
   const theme=THEMES[(etage-1)%3], objets=[];
   const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
@@ -62,6 +69,8 @@ function remplir(r){
     const x=3+hz(W-6), y=3+hz(H-6);
     if(sol[y][x]==='.'){objets.push(creer(x,y));n--}
   }
+  // les champignons poussent dehors, pas dans le donjon
+  if(r.type==='normale'&&theme!=='donjon'&&Math.random()<.45)for(let n=1+hz(2);n>0;n--)pousser(sol,objets);
   if(r.type==='boss')objets.push(creer(7,3,'B'));
   if(r.cle)objets.push({type:'k',x:7,y:5});
   if(r.type==='depart'&&etage===1)objets.push({type:'C',x:5,y:5});
@@ -89,7 +98,7 @@ function descendre(){
 }
 function nouveau(){
   heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cles:0,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
-    meurtres:0,rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0,force:0,cadence:1,allure:4,bonus:[]};
+    meurtres:0,rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:0,pousse:0,force:0,cadence:1,allure:4,bonus:[]};
   etat='jeu';INV.ouvert=false;FX.glisse=null;etage=0;descendre();heros.x=3;heros.y=5;
 }
 function changer(dx,dy){
@@ -172,6 +181,7 @@ function ramasser(o){
   }else if(o.type==='a'){o.bonus.effet(h);h.bonus.push(o.bonus.ico);ARSENAL.message=o.bonus.nom;ARSENAL.duree=2.5}
   else if(o.type==='k')h.cles++;
   else if(o.type==='o')h.or++;
+  else if(o.type==='f'){h.stock+=3;ARSENAL.message='+3 champignons';ARSENAL.duree=1.2}
   else o.type==='h'?h.rouges++:h.bleues++;
   o.type==='o'||o.type==='k'?SON.cle():SON.coeur();
   FX.eclats(o.x,o.y,'#ffe066',14);
