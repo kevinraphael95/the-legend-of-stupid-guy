@@ -105,11 +105,9 @@ function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
 function porte(x,y){
   const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
   const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
-  // large sentier plein, qui s'effrite seulement au bout et sur les côtés
-  for(let d=-24;d<T*2.6;d+=6)for(let l=-24;l<24;l+=6){
-    const h=hasard(d+x*31+999,l+y*17+999);
-    if((Math.abs(l+3)>15&&h%3===0)||(d>T*1.8&&h%2))continue;
-    bloc(px+ix*d+iy*(l+3)-3,py+iy*d+ix*(l+3)-3,6,6,pierre?(h%5?'#8d8a99':'#76737f'):(h%5?'#d3a067':'#bd8a55'));
+  for(let i=0;i<90;i++){ // sentier en pixels qui s'efface vers la salle
+    const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>8)%34-17;
+    bloc(px+ix*long+iy*large-4,py+iy*long+ix*large-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
   }
   // indice de ce qui attend derrière
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
