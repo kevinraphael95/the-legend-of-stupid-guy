@@ -28,6 +28,7 @@ const INV={
       g.fillStyle='#fff';g.font='18px system-ui';g.fillText(nom+' × '+qte,x+48,250);
     });
     g.fillStyle='#fff';g.font='22px system-ui';
+    g.fillText('Armes : '+(heros.armes.map(a=>ARMES[a].nom).join(', ')||'aucune'),360,395);
     g.fillText('🪙 '+heros.or,360,320);g.fillText(heros.cle?'🗝️ Clé trouvée':'Clé introuvable',360,360);
   },
   carte(){ // seules les zones visitées sont colorées

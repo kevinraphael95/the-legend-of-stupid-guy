@@ -2,7 +2,7 @@
 const ACTIONS=[ // [id, nom, code envoyé au jeu, touche par défaut, bouton manette par défaut]
   ['haut','Haut','ArrowUp','KeyW',12],['bas','Bas','ArrowDown','KeyS',13],
   ['gauche','Gauche','ArrowLeft','KeyA',14],['droite','Droite','ArrowRight','KeyD',15],
-  ['epee','Épée / utiliser','Space','Space',0],['inv','Inventaire','KeyI','KeyI',3],
+  ['epee','Attaquer / utiliser','Space','Space',0],['chg','Changer d’arme','KeyE','KeyE',5],['inv','Inventaire','KeyI','KeyI',3],
   ['son','Couper le son','KeyM','Semicolon',null],['rec','Recommencer','KeyR','KeyR',null],
   ['carte','Carte','KeyC','KeyC',8],
   ['menu','Menu','Escape','Escape',9]

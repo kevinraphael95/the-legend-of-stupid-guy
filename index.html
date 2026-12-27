@@ -9,17 +9,17 @@
 <body>
   <h1>The Legend of Stupid Guy</h1>
   <canvas id="jeu" width="720" height="528"></canvas>
-  <p>Flèches ou ZQSD : bouger · Espace : épée · I : inventaire · C : carte · Échap : menu</p>
+  <p>Flèches ou ZQSD : bouger · Espace : attaquer · E : changer d’arme · I : inventaire · C : carte · Échap : menu</p>
   <button id="ouvrir" onclick="MENU.basculer()">⏸ Menu</button>
   <div id="menu" hidden></div>
   <div id="pad">
-    <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="Space">⚔️</button><button data-k="KeyI">🎒</button><button data-k="KeyR">↻</button><button data-k="KeyM">🔊</button>
+    <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button><button data-k="Space">⚔️</button><button data-k="KeyE">⇄</button><button data-k="KeyI">🎒</button><button data-k="KeyR">↻</button><button data-k="KeyM">🔊</button>
   </div>
   <script src="animations.js"></script>
   <script src="sounds.js"></script>
   <script src="menu.js"></script>
   <script src="interface.js"></script>
+  <script src="armes.js"></script>
   <script src="game.js"></script>
-  <script src="weapons.js"></script>
 </body>
 </html>

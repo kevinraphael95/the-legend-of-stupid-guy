@@ -1,6 +1,6 @@
 const g=document.getElementById('jeu').getContext('2d'), T=48, W=15, H=11;
 
-/* Monde de 4 x 3 zones : # arbre ou mur, ~ eau, . sol, e ennemi, k clé, h potion rouge, v potion bleue, D porte, B gardien */
+/* Monde de 4 x 3 zones : # arbre ou mur, ~ eau, . sol, e ennemi, C coffre, k clé, h potion rouge, v potion bleue, D porte, B gardien */
 const MX=4, MY=3;
 const BIOMES=[['prairie','foret','lac','foret'],['foret','prairie','foret','lac'],['foret','lac','prairie','donjon']];
 function generer(x,y){
@@ -25,7 +25,8 @@ function generer(x,y){
   }
   if(boss){m[5][7]='B';semer('h',2)}
   else{
-    if(x||y)semer('e',2+alea(3));else semer('e',1);
+    if(x||y)semer('e',2+alea(3));else m[5][5]='C'; // coffre de départ, sans ennemi
+    if(x===2&&y===1)m[5][7]='C';
     if(x===0&&y===2)semer('k',1);
     if((x+y)%2)semer('h',1);
     if(b==='lac')semer('v',1);
@@ -40,7 +41,7 @@ function charger(){
   if(!cache[id]){
     const objets=[], donjon=BIOMES[pos[1]][pos[0]]==='donjon';
     const sol=generer(...pos).map((l,y)=>[...l].map((c,x)=>{
-      if('ekhvB'.includes(c)){
+      if('ekhvBC'.includes(c)){
         objets.push({type:c,x,y,pv:c==='B'?8:2,dx:0,dy:0,t:0,touche:0,
           sprite:ENNEMIS[(objets.length+pos[0]+pos[1])%4],graine:Math.random()*7});
         return '.';
@@ -50,12 +51,13 @@ function charger(){
     cache[id]={sol,objets,donjon};
   }
   salle=cache[id];
-  FX.parts=[];
+  FX.parts=[];ARSENAL.vider();
 }
 function nouveau(){
   for(const k in cache)delete cache[k];
   pos=[0,0];heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cle:false,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
-    rouges:0,bleues:0,or:0,vitesse:0};
+    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,recharge:0,stock:3,meche:0};
+  ARSENAL.duree=0;
   etat='jeu';INV.ouvert=false;FX.glisse=null;FX.fondu=1;charger();
 }
 function changer(dx,dy){
@@ -78,6 +80,22 @@ function bouger(e,dx,dy){
 }
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
+const ennemiVivant=o=>o.type==='e'||o.type==='B';
+function blesser(o,degats,dx,dy){
+  o.pv-=degats;o.touche=.4;bouger(o,dx,dy);
+  FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=Math.max(FX.secousse,.12);SON.impact();
+  if(o.pv>0)return;
+  FX.eclats(o.x,o.y,'#b98cff',24,5);salle.objets.splice(salle.objets.indexOf(o),1);SON.mort();
+  salle.objets.push({type:'o',x:o.x,y:o.y});
+  if(o.type==='B'){etat='gagne';SON.gagne()}
+}
+function toucherHeros(dx,dy){
+  const h=heros;
+  if(h.invincible>0||etat!=='jeu')return;
+  h.pv--;h.invincible=1.2;bouger(h,dx,dy);
+  FX.eclats(h.x,h.y,'#ff4d4d',12);FX.secousse=.3;SON.blesse();
+  if(h.pv<=0){etat='perdu';SON.perdu()}
+}
 function maj(dt){
   const h=heros;
   h.marche=false;
@@ -94,6 +112,7 @@ function maj(dt){
   }
   h.coup-=dt;h.invincible-=dt;h.vitesse-=dt;
   SON.ambiance(dt,salle.donjon);
+  ARSENAL.maj(dt);
   if(h.x<-.4)return changer(-1,0);
   if(h.x>W-.6)return changer(1,0);
   if(h.y<-.4)return changer(0,-1);
@@ -111,6 +130,10 @@ function maj(dt){
       }
       continue;
     }
+    if(o.type==='C'){
+      if(!o.ouvert&&proche(o,h.x,h.y,.9)&&h.armes.length<2)ARSENAL.ouvrir(o);
+      continue;
+    }
     o.t-=dt;o.touche-=dt;
     if(o.t<=0){
       const vise=o.type==='B'||proche(o,h.x,h.y,4);
@@ -122,15 +145,10 @@ function maj(dt){
     // les ennemis restent dans la salle
     o.x=Math.max(1,Math.min(W-2,o.x));o.y=Math.max(1,Math.min(H-2,o.y));
     if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,o.type==='B'?1.1:.8)){
-      o.pv--;o.touche=.4;bouger(o,h.dx*.6,h.dy*.6);
-      FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=.12;SON.impact();
-      if(o.pv<=0){FX.eclats(o.x,o.y,'#b98cff',24,5);retirer();SON.mort();salle.objets.push({type:'o',x:o.x,y:o.y});if(o.type==='B'){etat='gagne';SON.gagne()}continue}
+      blesser(o,2,h.dx*.8,h.dy*.8); // l'épée tape fort et repousse
+      if(o.pv<=0)continue;
     }
-    if(h.invincible<=0&&o.touche<=0&&proche(o,h.x,h.y,o.type==='B'?.9:.65)){
-      h.pv--;h.invincible=1.2;bouger(h,o.dx*.7,o.dy*.7);
-      FX.eclats(h.x,h.y,'#ff4d4d',12);FX.secousse=.3;SON.blesse();
-      if(h.pv<=0&&etat==='jeu'){etat='perdu';SON.perdu()}
-    }
+    if(o.touche<=0&&proche(o,h.x,h.y,o.type==='B'?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
   }
 }
 
@@ -147,7 +165,8 @@ function presser(code){
       INV.ouvert=!(INV.ouvert&&INV.vue===vue);INV.vue=vue;return; // même bouton : on ferme
     }
     if(INV.ouvert)return INV.touche(code);
-    if(code==='Space'&&heros.coup<-.15){heros.coup=.25;SON.epee()}
+    if(code==='Space')ARSENAL.attaquer();
+    if(code==='KeyE')return ARSENAL.changer();
   }
   touches.add(code);
 }

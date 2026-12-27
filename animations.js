@@ -159,7 +159,8 @@ function hero(){
     sprite(DONJON,104,cx+Math.cos(a)*T*.35,cy+Math.sin(a)*T*.35,{angle:a+Math.PI/2});
   };
   ombre(px,py,15-z*.4);
-  if(h.dy<0)arme();
+  const tient=ARSENAL.actuelle()==='arc', brandir=()=>tient&&ARSENAL.arc(px+Math.cos(vise)*8,py-T*.35+Math.sin(vise)*8,vise);
+  if(h.dy<0){arme();brandir()}
   sprite(DONJON,85,px+Math.cos(vise)*elan,py-z+Math.sin(vise)*elan,{
     miroir:h.gauche,
     angle:h.marche?pas*.1:0,
@@ -167,7 +168,7 @@ function hero(){
     sy:h.marche?1+Math.abs(pas)*.08-.04:1+repos*.03,
     alpha:h.invincible>0&&FX.temps%.2<.1?.35:1
   });
-  if(h.dy>=0)arme();
+  if(h.dy>=0){arme();brandir()}
 }
 
 function lumiere(donjon){
@@ -210,6 +211,7 @@ function scene(avecHero=true){
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
     debout.push([py,()=>{
+      if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py)}
       if(!'khvo'.includes(o.type))return ennemi(o);
       const z=8+Math.sin(FX.temps*3)*5;
       const d=g.createRadialGradient(px,py-z-20,2,px,py-z-20,34);
@@ -229,6 +231,7 @@ function scene(avecHero=true){
     g.fillRect(p.x*T+T/2-3,(p.y+.9-p.z)*T-3,6,6);
   }
   g.globalAlpha=1;
+  ARSENAL.dessiner();
   lumiere(donjon);
   g.restore();
 
@@ -247,6 +250,7 @@ function dessiner(){
   g.fillStyle='#000a';g.fillRect(6,6,190,34);
   g.font='22px system-ui';g.fillStyle='#fff';
   g.fillText('❤️'.repeat(Math.max(0,heros.pv))+(heros.cle?' 🗝️':''),100,24);
+  ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();
   if(etat!=='jeu'){
     g.fillStyle='#000c';g.fillRect(0,200,W*T,130);
