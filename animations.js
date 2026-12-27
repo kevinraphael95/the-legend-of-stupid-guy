@@ -134,7 +134,13 @@ function sol(donjon){
   g.drawImage(fond(),0,0);
   salle.sol.forEach((ligne,y)=>ligne.forEach((c,x)=>{
     const v=hasard(x,y)%11, px=x*T, py=y*T;
-    if(c==='~'){
+    // passage vers une autre zone (et 2 cases devant) : herbe rase, ni fleurs ni brins
+    const passage=!donjon&&(c==='.'||c==='P')&&(c==='P'||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>
+      salle.sol[y+dy]?.[x+dx]==='P'||salle.sol[y+2*dy]?.[x+2*dx]==='P'));
+    if(passage){
+      g.drawImage(VILLE,0,0,16,16,px,py,T,T);
+      if(TEINTES[salle.theme]){g.fillStyle=TEINTES[salle.theme];g.fillRect(px,py,T,T)}
+    }else if(c==='~'){
       g.fillStyle='#2f6ea8';g.fillRect(px,py,T,T);
       if(salle.sol[y-1]?.[x]!=='~'){g.fillStyle='#4a3524';g.fillRect(px,py,T,9);g.fillStyle='#0005';g.fillRect(px,py+9,T,7)}
       g.fillStyle='#bfe6f7';
