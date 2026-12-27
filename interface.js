@@ -65,7 +65,7 @@ const INV={
     heros.bonus.forEach((b,i)=>icone(b,310+i*Math.min(30,370/heros.bonus.length),442,20));
   },
   carte(){
-    cadre(368,60,328,330,'Carte, étage '+etage);
+    cadre(368,60,328,330,'Carte, niveau '+etage);
     planCarte(532,216,290,228,52);
     g.font='13px system-ui';
     [['#fff','Toi'],['#e4534b','Boss'],['#ffc93c','Trésor'],['#46c98b','Boutique']].forEach(([c,nom],i)=>{
