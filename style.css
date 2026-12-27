@@ -28,3 +28,5 @@ h2{color:#ffd86b;font-size:2rem;letter-spacing:.05em;text-shadow:0 4px #0009}
 input[type=range]{width:100%;accent-color:#ffd86b}
 .attente{background:#ffd86b;color:#14201a}
 .aide{font-size:.8rem;color:#b9c9bd;margin-top:.8rem}
+.intro .panneau{text-align:center;gap:1rem}
+.histoire{font-size:1.15rem;line-height:1.5}

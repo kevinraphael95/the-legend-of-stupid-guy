@@ -36,6 +36,7 @@ const MENU={
   basculer(){this.ouvert?this.retour():this.aller('pause')},
   retour(){
     if(this.ecran==='options')this.aller(this.origine);
+    else if(this.ecran==='intro')this.aller('titre');
     else if(this.ecran==='confirmer')this.aller('pause');
     else if(this.ecran==='pause')this.aller(null);
   },
@@ -67,9 +68,15 @@ const MENU={
     };
     if(this.ecran==='titre'){
       creer('h2','logo','The Legend of Stupid Guy',p);
-      bouton('Jouer',()=>{nouveau();this.aller(null)});
+      bouton('Jouer',()=>this.aller('intro'));
       bouton('Options',()=>this.options('son'));
       bouton('Commandes',()=>this.options('controles'));
+    }else if(this.ecran==='intro'){
+      creer('h2','','La forêt interminable',p);
+      creer('p','histoire','La Sorcière Irritante et son armée de monstres ont envahi la forêt interminable.',p);
+      creer('p','histoire','Tu es envoyé pour la tuer. Voilà. C’est tout.',p);
+      creer('p','histoire','Balade-toi, abats son armée et ses boss. La forêt, elle, ne finit jamais.',p);
+      bouton('C’est parti',()=>{nouveau();this.aller(null)});
     }else if(this.ecran==='pause'){
       creer('h2','','Pause',p);
       bouton('Reprendre',()=>this.aller(null));
