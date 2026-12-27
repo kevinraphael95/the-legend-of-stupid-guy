@@ -33,6 +33,8 @@ function genererEtage(n){
 }
 const ennemiVivant=o=>o.type==='e'||o.type==='B';
 const nettoyee=()=>!salle.objets.some(ennemiVivant);
+const touchable=o=>ennemiVivant(o)||o.type==='M'; // les marchands aussi peuvent mourir
+const cout=o=>Math.ceil(o.prix*(1+.2*heros.meurtres)); // +20 % par marchand tué
 const creer=(x,y,type='e')=>{
   const boss=type==='B', pv=boss?10+etage*4:2+(etage/2|0);
   return {type,x,y,pv,max:pv,dx:0,dy:0,t:boss?1:.8,tir:2,touche:0,graine:Math.random()*7,
@@ -58,7 +60,7 @@ function remplir(r){
   if(r.type==='depart'&&etage===1)objets.push({type:'C',x:5,y:5});
   if(r.type==='tresor')objets.push(heros.armes.length<2?{type:'C',x:7,y:5}:{type:'a',x:7,y:5,bonus:parmi(AMELIOS)});
   if(r.type==='boutique'){
-    objets.push({type:'M',x:7,y:3});
+    objets.push({type:'M',x:7,y:3,pv:8,touche:0});
     const bonus=parmi(AMELIOS);
     [{ico:'🧪',prix:3,effet:h=>h.rouges++},{ico:'🗝️',prix:5,effet:h=>h.cles++},{ico:bonus.ico,prix:10,effet:bonus.effet,nom:bonus.nom}]
       .forEach((a,i)=>objets.push({type:'m',x:4+i*3,y:6,...a}));
@@ -78,7 +80,7 @@ function descendre(){
 }
 function nouveau(){
   heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cles:0,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
-    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0,force:0,cadence:1,allure:4,bonus:[]};
+    meurtres:0,rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0,force:0,cadence:1,allure:4,bonus:[]};
   etat='jeu';INV.ouvert=false;FX.glisse=null;etage=0;descendre();heros.x=3;heros.y=5;
 }
 function changer(dx,dy){
@@ -115,11 +117,23 @@ function bouger(e,dx,dy){
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
 function blesser(o,degats,dx,dy){
-  o.pv-=degats+heros.force;o.touche=.4;bouger(o,dx,dy);
+  o.pv-=degats+heros.force;o.touche=.4;
+  if(o.type!=='M')bouger(o,dx,dy);
   FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=Math.max(FX.secousse,.12);SON.impact();
   if(o.pv>0||!salle.objets.includes(o))return;
   FX.eclats(o.x,o.y,'#b98cff',24,5);salle.objets.splice(salle.objets.indexOf(o),1);SON.mort();
+  if(o.type==='M')return pillage(o);
   if(Math.random()<.6)salle.objets.push({type:'o',x:o.x,y:o.y});
+}
+/* marchand tué : un peu d'or, un de ses articles, le reste disparaît par magie */
+function pillage(m){
+  const articles=salle.objets.filter(o=>o.type==='m');
+  salle.objets=salle.objets.filter(o=>o.type!=='m');
+  for(const a of articles)FX.eclats(a.x,a.y,'#c77dff',30,4);
+  if(articles.length)salle.objets.push({...parmi(articles),prix:0,x:m.x,y:m.y+1});
+  for(let n=3+hz(4);n>0;n--)salle.objets.push({type:'o',x:m.x-2+Math.random()*4,y:m.y+Math.random()*2});
+  heros.meurtres++;
+  ARSENAL.message='Les marchands augmentent leurs prix !';ARSENAL.duree=3;
 }
 function toucherHeros(dx,dy){
   const h=heros;
@@ -142,8 +156,8 @@ function recompense(){
 function ramasser(o){
   const h=heros;
   if(o.type==='m'){
-    if(h.or<o.prix)return false;
-    h.or-=o.prix;o.effet(h);if(o.nom)h.bonus.push(o.ico);
+    if(h.or<cout(o))return false;
+    h.or-=cout(o);o.effet(h);if(o.nom)h.bonus.push(o.ico);
   }else if(o.type==='a'){o.bonus.effet(h);h.bonus.push(o.bonus.ico);ARSENAL.message=o.bonus.nom;ARSENAL.duree=2.5}
   else if(o.type==='k')h.cles++;
   else if(o.type==='o')h.or++;
@@ -186,7 +200,11 @@ function maj(dt){
   });
   for(const o of [...salle.objets]){
     const retirer=()=>salle.objets.splice(salle.objets.indexOf(o),1);
-    if(o.type==='M')continue;
+    if(o.type==='M'){
+      o.touche-=dt;
+      if(h.coup>0&&o.touche<=0&&proche(o,h.x+h.dx*.9,h.y+h.dy*.9,.9))blesser(o,2,0,0);
+      continue;
+    }
     if(o.type==='C'){
       if(!o.ouvert&&proche(o,h.x,h.y,.9)&&h.armes.length<2)ARSENAL.ouvrir(o);
       continue;

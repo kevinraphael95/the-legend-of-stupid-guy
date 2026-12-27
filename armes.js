@@ -40,7 +40,7 @@ const ARSENAL={
       f.x+=f.dx*11*dt;f.y+=f.dy*11*dt;
       const c=salle.sol[Math.floor(f.y+.6)]?.[Math.floor(f.x+.5)];
       if(c===undefined||c==='#'||c==='P')return false;
-      const o=salle.objets.find(o=>ennemiVivant(o)&&proche(o,f.x,f.y,o.type==='B'?.9:.6));
+      const o=salle.objets.find(o=>touchable(o)&&proche(o,f.x,f.y,o.type==='B'?.9:.6));
       if(o){blesser(o,1,f.dx*.3,f.dy*.3);return false}
       return true;
     });
@@ -49,7 +49,7 @@ const ARSENAL={
       this.booms.push({x:b.x,y:b.y,t:.3});
       FX.eclats(b.x,b.y,'#ff9f43',30,6);FX.secousse=.35;SON.mort();SON.impact();
       for(const o of [...salle.objets])
-        if(ennemiVivant(o)&&proche(o,b.x,b.y,1.7))blesser(o,3,Math.sign(o.x-b.x)*.8,Math.sign(o.y-b.y)*.8);
+        if(touchable(o)&&proche(o,b.x,b.y,1.7))blesser(o,3,Math.sign(o.x-b.x)*.8,Math.sign(o.y-b.y)*.8);
       if(proche(h,b.x,b.y,1.2))toucherHeros(0,0); // ne reste pas à côté !
       return false;
     });

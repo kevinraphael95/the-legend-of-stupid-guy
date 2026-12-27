@@ -60,13 +60,34 @@ function fond(){
   return c;
 }
 
-/* porte : passage sombre, barreaux tant qu'il reste des ennemis, cadenas si fermée à clé */
+/* passage : sentier dans la forêt, barré par des ronces (combat) ou un rocher (clé) */
+function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
 function porte(x,y){
-  const r=derriere(x,y), px=x*T, py=y*T;
-  g.fillStyle={boss:'#8b1e2d',tresor:'#c9992e',boutique:'#2e7d5b'}[r.type]||'#6b4a2f';g.fillRect(px,py,T,T);
-  g.fillStyle='#120c10';g.fillRect(px+7,py+7,T-14,T-14);
-  if(!nettoyee()||!heros.armes.length){g.fillStyle='#b9c2cc';for(let i=0;i<4;i++)g.fillRect(px+9+i*9,py+5,4,T-10)}
-  else if(r.verrou){g.font='24px system-ui';g.fillText('🔒',px+T/2,py+T/2)}
+  const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
+  const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
+  for(let i=0;i<90;i++){ // sentier en pixels qui s'efface vers la salle
+    const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>8)%34-17;
+    bloc(px+ix*long+iy*large-4,py+iy*long+ix*large-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
+  }
+  // indice de ce qui attend derrière
+  const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
+  if(r.type==='boss'){g.font='20px system-ui';g.fillText('💀',cx,cy)}
+  if(r.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');g.fillStyle='#ffd45e';g.beginPath();g.arc(cx,cy-3,4,0,7);g.fill()}
+  if(r.type==='tresor')for(let i=0;i<5;i++){
+    g.globalAlpha=.5+Math.sin(FX.temps*4+i*2)*.5;
+    bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
+  }
+  const ferme=!nettoyee()||!heros.armes.length;
+  if(!ferme&&r.verrou){
+    ombre(px,py+16,24);
+    g.fillStyle='#7d7f8c';g.beginPath();g.ellipse(px,py,23,21,0,0,7);g.fill();
+    g.fillStyle='#a9abb8';g.beginPath();g.ellipse(px-5,py-7,13,9,0,0,7);g.fill();
+    bloc(px-5,py-4,10,10,'#ffc93c');bloc(px-2,py+4,4,9,'#ffc93c');bloc(px-2,py-1,4,4,'#5a3d10');
+  }else if(ferme)for(let i=0;i<26;i++){
+    const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
+    if(pierre){bloc(bx,by,13,11,'#55525e');bloc(bx+2,by,9,4,'#8d8a99')}
+    else{bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0')}
+  }
 }
 
 function sol(donjon){
@@ -207,14 +228,14 @@ function scene(avecHero=true){
     debout.push([py,()=>{
       if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py)}
       if(ennemiVivant(o))return ennemi(o);
-      if(o.type==='M'){ombre(px,py,18);return sprite(DONJON,84,px,py)}
+      if(o.type==='M'){ombre(px,py,18);return sprite(DONJON,84,px,py,{eclat:o.touche>.25,sy:1+Math.sin(FX.temps*3)*.03})}
       if(o.type==='T'){ // trappe vers l'étage suivant
         g.fillStyle='#6b4a2f';g.fillRect(px-24,py-32,48,42);g.fillStyle='#08050a';g.fillRect(px-19,py-27,38,32);return;
       }
       if(o.type==='m'||o.type==='a'){
         ombre(px,py,14);g.font='30px system-ui';g.fillStyle='#fff';
         g.fillText(o.ico||o.bonus.ico,px,py-22+Math.sin(FX.temps*3+o.x)*4);
-        if(o.prix){g.font='bold 18px system-ui';g.fillStyle=heros.or>=o.prix?'#ffd86b':'#ff8080';g.fillText('🪙 '+o.prix,px,py+18)}
+        if(o.prix){const prix=cout(o);g.font='bold 18px system-ui';g.fillStyle=heros.or>=prix?'#ffd86b':'#ff8080';g.fillText('🪙 '+prix,px,py+18)}
         return;
       }
       const z=8+Math.sin(FX.temps*3)*5;
