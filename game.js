@@ -261,10 +261,7 @@ function presser(code){
   if(code==='KeyR')return nouveau();
   if(etat==='jeu'&&!FX.glisse){
     if(code==='Escape'&&INV.ouvert){INV.ouvert=false;return}
-    if(code==='KeyI'||code==='Tab'||code==='KeyC'){
-      const vue=code==='KeyC'?'carte':'sac';
-      INV.ouvert=!(INV.ouvert&&INV.vue===vue);INV.vue=vue;return;
-    }
+    if(code==='KeyI'||code==='Tab'){INV.ouvert=!INV.ouvert;return}
     if(INV.ouvert)return INV.touche(code);
     if(code==='Space')ARSENAL.attaquer();
     if(code==='KeyE')return ARSENAL.changer();

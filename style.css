@@ -37,3 +37,13 @@ input[type=range]{width:100%;accent-color:#ffd86b}
 #menu.marchand{background:#06030cf2}
 .marchand .panneau{text-align:center;gap:1rem}
 .replique{font-size:1.4rem;font-weight:700;color:#d9a8ff;min-height:2em}
+
+/* menus : mêmes cadres dorés que l'inventaire */
+.pause .panneau,.options .panneau,.confirmer .panneau{width:min(100%,32rem);background:#14261f;border:3px solid #c9a45c;border-radius:0;box-shadow:inset 0 0 0 3px #14261f,inset 0 0 0 4px #6e5a32,0 0 0 4px #06100b;padding:1.4rem}
+.pause .panneau{width:min(100%,22rem)}
+h2,.choix{font-family:Georgia,serif}
+.pause h2{border-bottom:1px solid #6e5a32;padding-bottom:.6rem}
+.pause .choix{border:1px solid transparent;font-size:1.3rem}
+.pause .choix:focus{border-color:#c9a45c;background:#3a4a2c}
+.pause .choix:focus::before{content:"◆ "}
+.pause .choix:focus::after{content:" ◆"}

@@ -4,7 +4,6 @@ const ACTIONS=[ // [id, nom, code envoyé au jeu, touche par défaut, bouton man
   ['gauche','Gauche','ArrowLeft','KeyA',14],['droite','Droite','ArrowRight','KeyD',15],
   ['epee','Attaquer / utiliser','Space','Space',0],['chg','Changer d’arme','KeyE','KeyE',5],['inv','Inventaire','KeyI','KeyI',3],
   ['son','Couper le son','KeyM','Semicolon',null],['rec','Recommencer','KeyR','KeyR',null],
-  ['carte','Carte','KeyC','KeyC',8],
   ['menu','Menu','Escape','Escape',9]
 ];
 const defauts=()=>({general:70,bruitages:80,ambiance:60,manette:true,
@@ -13,9 +12,11 @@ const defauts=()=>({general:70,bruitages:80,ambiance:60,manette:true,
 let REGLAGES=defauts();
 try{
   const s=JSON.parse(localStorage.getItem('reglages'));
-  if(s?.boutons&&!('carte' in s.boutons))s.boutons.rec=null; // anciens réglages : Select sert à la carte
   if(s)REGLAGES={...REGLAGES,...s,touches:{...REGLAGES.touches,...s.touches},boutons:{...REGLAGES.boutons,...s.boutons}};
 }catch{}
+// la carte est dans l'inventaire : on oublie son ancienne touche, et Select ne fait plus rien
+delete REGLAGES.touches.carte;delete REGLAGES.boutons.carte;
+if(REGLAGES.boutons.rec===8)REGLAGES.boutons.rec=null;
 
 const ONGLETS=[['son','Son'],['manette','Manette'],['controles','Contrôles']];
 const MENU={
@@ -80,7 +81,6 @@ const MENU={
       creer('h2','','Pause',p);
       bouton('Reprendre',()=>this.aller(null));
       bouton('Inventaire',()=>{this.aller(null);presser('KeyI')});
-      bouton('Carte',()=>{this.aller(null);presser('KeyC')});
       bouton('Options',()=>this.options('son'));
       bouton('Recommencer',()=>this.aller('confirmer'));
       bouton('Écran titre',()=>this.aller('titre'));
