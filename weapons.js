@@ -1,4 +1,4 @@
-/* Armes : aucune au départ, les coffres en donnent au hasard (2 maximum) */
+/* Armes : les coffres donnent épée ou arc ; les champignons s'obtiennent en les ramassant */
 const ARMES={
   epee:{nom:'Épée',delai:.4},
   arc:{nom:'Arc',delai:.45},
@@ -9,17 +9,16 @@ const ARSENAL={
   vider(){this.fleches=[];this.bombes=[];this.booms=[]},
   actuelle(){return heros.armes[heros.arme]},
   ouvrir(o){
-    const libres=Object.keys(ARMES).filter(a=>!heros.armes.includes(a));
+    const libres=Object.keys(ARMES).filter(a=>a!=='bombes'&&!heros.armes.includes(a));
     const a=libres[Math.random()*libres.length|0];
     o.ouvert=true;
-    if(a==='bombes')heros.stock+=3;
     heros.arme=heros.armes.push(a)-1;heros.recharge=.3;
     this.message='Tu as trouvé : '+ARMES[a].nom+' !';this.duree=2.5;
     FX.eclats(o.x,o.y,'#ffe066',20);SON.cle();
   },
   changer(){
     if(heros.armes.length<2)return;
-    heros.arme=1-heros.arme;heros.recharge=.15;SON.pas();
+    heros.arme=(heros.arme+1)%heros.armes.length;heros.recharge=.15;SON.pas();
   },
   attaquer(){
     const h=heros, a=this.actuelle();
@@ -27,6 +26,7 @@ const ARSENAL={
     if(a==='bombes'){
       if(!h.stock)return;
       h.stock--;this.bombes.push({x:h.x,y:h.y,t:1.2});SON.pas();
+      if(!h.stock){h.armes.splice(h.arme,1);h.arme=0} // réserve vide : l'arme disparaît
     }else if(a==='arc'){
       this.fleches.push({x:h.x+h.dx*.5,y:h.y+h.dy*.5,dx:h.dx,dy:h.dy});SON.epee();
     }else{h.coup=.25;SON.epee()}
@@ -36,10 +36,6 @@ const ARSENAL={
     const h=heros;
     h.recharge-=dt;this.duree-=dt;
     if(touches.has('Space'))this.attaquer();
-    // seule arme, plus de munitions, ennemis présents : un champignon pousse pour ne pas rester coincé
-    if(!h.stock&&h.armes.length===1&&h.armes[0]==='bombes'&&!nettoyee()&&!salle.objets.some(o=>o.type==='f')){
-      if((h.pousse+=dt)>=3){h.pousse=0;pousser(salle.sol,salle.objets)}
-    }
     this.fleches=this.fleches.filter(f=>{
       f.x+=f.dx*11*dt;f.y+=f.dy*11*dt;
       const c=salle.sol[Math.floor(f.y+.6)]?.[Math.floor(f.x+.5)];
