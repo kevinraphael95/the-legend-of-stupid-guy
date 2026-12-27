@@ -326,33 +326,50 @@ function dessiner(){
   }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
   g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#000a';g.fillRect(6,6,190,62);
-  g.font='22px system-ui';g.fillStyle='#fff';
-  for(let i=0;i<heros.max;i++)icone(i<heros.pv?'coeur':'vide',24+i*26,23,20);
-  g.fillStyle='#fff';g.font='18px system-ui';
-  icone('piece',24,52,16);g.fillText(heros.or,48,52);
-  icone('cle',84,52,18);g.fillText(heros.cles,108,52);
-  g.fillText('Ét. '+etage,160,52);
-  miniCarte(W*T-112,46,18,12);
+  cadre(8,8,Math.max(190,30+heros.max*26),66);
+  for(let i=0;i<heros.max;i++)icone(i<heros.pv?'coeur':'vide',30+i*26,28,20);
+  g.fillStyle='#e9d9ae';g.font='bold 17px Georgia,serif';
+  icone('piece',30,55,16);g.fillText(heros.or,54,55);
+  icone('cle',90,55,18);g.fillText(heros.cles,114,55);
+  g.fillText('Ét. '+etage,164,55);
+  cadre(592,56,120,86);
+  planCarte(652,99,104,70,18);
   ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();
-  if(etat!=='jeu'){ // bref bandeau, puis une nouvelle partie démarre
-    g.fillStyle='#000c';g.fillRect(0,220,W*T,70);
-    g.fillStyle='#ffd86b';g.font='bold 30px system-ui';
-    g.fillText('Tombé à l’étage '+etage,W*T/2,255);
-  }
+  if(etat!=='jeu')ecranMort();
 }
 
-/* salles visitées et leurs voisines, comme dans Isaac */
-function miniCarte(ox,oy,cw,ch){
-  const vues=[...plan.values()];
+/* à la Dark Souls : le noir tombe, le texte rouge apparaît et grossit lentement */
+const DUREE_MORT=5;
+function ecranMort(){
+  const t=DUREE_MORT-fin, doux=(debut,duree)=>Math.max(0,Math.min(1,(t-debut)/duree));
+  g.save();
+  g.fillStyle=`rgba(0,0,0,${.75*doux(0,1.5)+.25*doux(4.2,.8)})`;g.fillRect(0,0,W*T,H*T);
+  g.globalAlpha=doux(.6,1.6)*(1-doux(4.2,.8));
+  const bande=g.createLinearGradient(0,190,0,340);
+  bande.addColorStop(0,'#0000');bande.addColorStop(.3,'#000');bande.addColorStop(.7,'#000');bande.addColorStop(1,'#0000');
+  g.fillStyle=bande;g.fillRect(0,190,W*T,150);
+  g.translate(360,258);
+  const zoom=1+t*.025;g.scale(zoom,zoom);
+  g.fillStyle='#a11d1d';g.font='56px "Times New Roman",Georgia,serif';g.letterSpacing='4px';
+  g.fillText('VOUS ÊTES MORT',0,0,620);
+  g.fillStyle='#8d8578';g.font='18px Georgia,serif';g.letterSpacing='1px';
+  g.fillText('Étage '+etage,0,48);
+  g.restore();
+}
+
+/* salles visitées et leurs voisines, comme dans Isaac, centrées dans la zone donnée */
+function planCarte(cx,cy,largeur,hauteur,maxi){
+  const toutes=[...plan.values()];
+  const vues=toutes.filter(r=>r.salle||toutes.some(v=>v.salle&&Math.abs(v.x-r.x)+Math.abs(v.y-r.y)===1));
+  const xs=vues.map(r=>r.x), ys=vues.map(r=>r.y), x0=Math.min(...xs), y0=Math.min(...ys);
+  const nx=Math.max(...xs)-x0+1, ny=Math.max(...ys)-y0+1;
+  const cw=Math.min(maxi,largeur/nx,hauteur/ny*1.4), ch=cw/1.4, bord=cw>24?2:1;
+  const ox=cx-nx*cw/2, oy=cy-ny*ch/2;
+  const couleurs={boss:'#e4534b',tresor:'#ffc93c',boutique:'#46c98b'};
   for(const r of vues){
-    const voisine=vues.some(v=>v.salle&&Math.abs(v.x-r.x)+Math.abs(v.y-r.y)===1);
-    if(!r.salle&&!voisine)continue;
-    const x=ox+(r.x-4)*cw, y=oy+(r.y-1)*ch;
-    g.fillStyle=r.x===pos[0]&&r.y===pos[1]?'#fff':r.salle?'#8fa89a':'#46594d';
-    g.fillRect(x,y,cw-2,ch-2);
-    g.fillStyle={boss:'#e4534b',tresor:'#ffc93c',boutique:'#46c98b'}[r.type]||'';
-    if(['boss','tresor','boutique'].includes(r.type))g.fillRect(x+cw/2-3,y+ch/2-3,4,4);
+    const x=ox+(r.x-x0)*cw, y=oy+(r.y-y0)*ch, ici=r.x===pos[0]&&r.y===pos[1];
+    g.fillStyle=ici?'#fff':r.salle?'#8fa89a':'#35493c';g.fillRect(x+bord,y+bord,cw-bord*2,ch-bord*2);
+    if(couleurs[r.type]){g.fillStyle=couleurs[r.type];g.beginPath();g.arc(x+cw/2,y+ch/2,Math.min(6,ch/4),0,7);g.fill()}
   }
 }

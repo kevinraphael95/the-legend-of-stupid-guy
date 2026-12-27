@@ -159,7 +159,7 @@ function toucherHeros(dx,dy){
   if(h.invincible>0||h.grace>0||etat!=='jeu')return;
   h.pv--;h.invincible=1.2;bouger(h,dx,dy);
   FX.eclats(h.x,h.y,'#ff4d4d',12);FX.secousse=.3;SON.blesse();
-  if(h.pv<=0){etat='perdu';fin=3;SON.perdu()}
+  if(h.pv<=0){etat='perdu';fin=DUREE_MORT;INV.ouvert=false;SON.perdu()}
 }
 function recompense(){
   salle.net=true;

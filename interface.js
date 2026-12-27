@@ -66,18 +66,7 @@ const INV={
   },
   carte(){
     cadre(368,60,328,330,'Carte, étage '+etage);
-    const toutes=[...plan.values()];
-    const vues=toutes.filter(r=>r.salle||toutes.some(v=>v.salle&&Math.abs(v.x-r.x)+Math.abs(v.y-r.y)===1));
-    const xs=vues.map(r=>r.x), ys=vues.map(r=>r.y), x0=Math.min(...xs), y0=Math.min(...ys);
-    const nx=Math.max(...xs)-x0+1, ny=Math.max(...ys)-y0+1;
-    const cw=Math.min(52,290/nx,228/ny*1.4), ch=cw/1.4;
-    const ox=532-nx*cw/2, oy=216-ny*ch/2;
-    const couleurs={boss:'#e4534b',tresor:'#ffc93c',boutique:'#46c98b'};
-    for(const r of vues){
-      const x=ox+(r.x-x0)*cw, y=oy+(r.y-y0)*ch, ici=r.x===pos[0]&&r.y===pos[1];
-      g.fillStyle=ici?'#fff':r.salle?'#8fa89a':'#35493c';g.fillRect(x+2,y+2,cw-4,ch-4);
-      if(couleurs[r.type]){g.fillStyle=couleurs[r.type];g.beginPath();g.arc(x+cw/2,y+ch/2,Math.min(6,ch/4),0,7);g.fill()}
-    }
+    planCarte(532,216,290,228,52);
     g.font='13px system-ui';
     [['#fff','Toi'],['#e4534b','Boss'],['#ffc93c','Trésor'],['#46c98b','Boutique']].forEach(([c,nom],i)=>{
       const x=[398,460,528,602][i];
