@@ -63,16 +63,24 @@ const MENU={
     const creer=(balise,classe,texte,parent)=>{
       const e=document.createElement(balise);e.className=classe;e.textContent=texte;parent.append(e);return e;
     };
-    menu.textContent='';menu.className=this.ecran;
+    menu.textContent='';menu.onclick=null;menu.className=this.ecran;
     const p=creer('div','panneau','',menu);
     const bouton=(texte,action,parent=p,classe='choix')=>{
       const b=creer('button',classe,texte,parent);b.onclick=()=>{SON.activer();SON.pas();action()};return b;
     };
     if(this.ecran==='titre'){
-      creer('h2','logo','The Legend of Stupid Guy',p);
-      bouton('Jouer',()=>CINEMA.lancer());
-      bouton('Options',()=>this.options('son'));
-      bouton('Commandes',()=>this.options('controles'));
+      const toile=creer('canvas','decor','',menu);menu.prepend(toile);CINEMA.titre(toile);
+      const logo=creer('h2','logo','',p);
+      creer('small','','The Legend of',logo);creer('span','','Stupid Guy',logo);
+      const zone=creer('div','entrees','',p);
+      if(!this.pret){
+        bouton('Appuie sur un bouton',()=>this.demarrer(),zone,'choix debut');
+        menu.onclick=()=>this.demarrer();
+      }else{
+        bouton('Jouer',()=>CINEMA.lancer(),zone);
+        bouton('Options',()=>this.options('son'),zone);
+        bouton('Commandes',()=>this.options('controles'),zone);
+      }
     }else if(this.ecran==='intro'){
       CINEMA.monter(p,creer,bouton);
     }else if(this.ecran==='marchand'){
@@ -97,7 +105,7 @@ const MENU={
       else this.pageControles(p,creer,bouton);
       bouton('Retour',()=>this.retour());
     }
-    creer('p','aide','↑ ↓ choisir · Entrée / A valider · Échap / B retour'+(this.ecran==='options'?' · A-E / LB-RB onglets':''),p);
+    if(this.ecran!=='titre'||this.pret)creer('p','aide','↑ ↓ choisir · Entrée / A valider · Échap / B retour'+(this.ecran==='options'?' · A-E / LB-RB onglets':''),p);
     const liste=[...menu.querySelectorAll('button,input')];
     liste.forEach(e=>e.onmouseenter=()=>e.focus());
     (liste[garde]||liste[0])?.focus();
@@ -135,7 +143,12 @@ const MENU={
     liste[id]=valeur;this.attente=null;this.sauver();this.dessiner();
   },
   /* navigation au clavier et à la manette */
+  demarrer(){
+    if(this.pret||this.ecran!=='titre')return;
+    this.pret=true;SON.activer();SON.cle();this.dessiner();
+  },
   naviguer(code){
+    if(this.ecran==='titre'&&!this.pret)return this.demarrer();
     if(code==='Escape')return this.retour();
     const liste=[...document.querySelectorAll('#menu button,#menu input')], el=document.activeElement, i=liste.indexOf(el);
     const aller=s=>liste[(i+s+liste.length)%liste.length]?.focus();
@@ -149,6 +162,8 @@ const MENU={
   toucheMenu(e){
     if(e.code==='Tab')return;
     e.preventDefault();
+    if(e.repeat&&this.ecran==='titre')return;
+    if(this.ecran==='titre'&&!this.pret)return this.demarrer();
     if(e.code==='KeyQ'||e.code==='KeyE')return this.changerOnglet(e.code==='KeyQ'?-1:1);
     const code=e.code==='Enter'?'Space':this.traduire(e.code);
     if(code)this.naviguer(code);

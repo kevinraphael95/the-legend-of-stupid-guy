@@ -57,6 +57,45 @@ const CINEMA={
     bloc(0,0,480,24,'#000');bloc(0,246,480,24,'#000'); // bandes de cinéma
     if(t>1.2&&t<1.45)bloc(0,0,480,270,'rgba(255,255,255,.55)');
   },
+  /* décor animé de l'écran titre : crépuscule, tour de la sorcière, héros sur sa colline */
+  titre(toile){
+    toile.width=480;toile.height=270;
+    const c=toile.getContext('2d');
+    const image=()=>{
+      if(!toile.isConnected)return;
+      this.peindreTitre(c,performance.now()/1000);
+      requestAnimationFrame(image);
+    };
+    requestAnimationFrame(image);
+  },
+  peindreTitre(c,t){
+    c.imageSmoothingEnabled=false;
+    const bloc=(x,y,l,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,l,h)};
+    ['#140f30','#24174a','#3d2160','#67306a','#a2476a','#d96b5c','#f29a58','#ffc66b'].forEach((col,i)=>bloc(0,i*23,480,24,col));
+    for(let i=0;i<50;i++)if(Math.sin(t*2+i)>-.6)bloc(i*97%480,i*37%80,2,2,'#fff');
+    c.fillStyle='#ffe9a8';c.beginPath();c.arc(240,160,46,0,7);c.fill();
+    for(let x=0;x<480;x+=6){ // deux chaînes de montagnes
+      const a=150+Math.abs((x%160)-80)*.6, b=176+Math.abs(((x+70)%120)-60)*.5;
+      bloc(x,a,6,270-a,'#4a2a62');bloc(x,b,6,270-b,'#2e2350');
+    }
+    // la tour de la Sorcière Irritante
+    bloc(380,104,22,90,'#1a1233');bloc(374,96,34,10,'#1a1233');bloc(382,80,18,16,'#1a1233');bloc(388,68,6,12,'#1a1233');
+    bloc(388,114,6,8,Math.sin(t*5)>-.4?'#c77dff':'#6a3a8a');
+    const sapin=(x,y,l)=>c.drawImage(decoupe(VILLE,64,0,16,32),1,1,16,32,x-l/2,y-l*2,l,l*2);
+    c.save();c.filter='brightness(.35)';
+    for(let i=0;i<20;i++)sapin(i*26,214+i%3*5,28);
+    c.restore();
+    for(let x=0;x<480;x+=4){const y=190+((x-240)/240)**2*48;bloc(x,y,4,270-y,'#14261f');bloc(x,y,4,4,'#3f7a4a')}
+    c.drawImage(tuileSeule(DONJON,85),1,1,16,16,222,156+Math.round(Math.sin(t*2)),36,36);
+    c.drawImage(tuileSeule(DONJON,104),1,1,16,16,254,164+Math.round(Math.sin(t*2)),24,24);
+    c.save();c.filter='brightness(.55)';
+    for(const [x,l] of [[10,54],[52,40],[430,42],[470,56]])sapin(x,278,l);
+    c.restore();
+    for(let i=0;i<18;i++){ // lucioles
+      const x=(i*67+Math.sin(t*.7+i)*22)%480, y=250-((t*9+i*31)%100);
+      bloc(x,y,2,2,Math.sin(t*3+i)>0?'#fff3a0':'#c9a45c');
+    }
+  },
   lancer(){this.plan=0;this.debut=performance.now();MENU.aller('intro')},
   peindre(c,plan,t){
     c.imageSmoothingEnabled=false;
