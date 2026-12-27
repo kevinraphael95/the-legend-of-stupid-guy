@@ -72,10 +72,7 @@ const CINEMA={
   peindreTitre(c,t){
     c.imageSmoothingEnabled=false;
     const bloc=(x,y,l,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,l,h)};
-    ['#140f30','#24174a','#3d2160','#67306a','#a2476a','#d96b5c','#f29a58','#ffc66b'].forEach((col,i)=>{
-      bloc(0,i*23,480,24,col);
-      if(i)for(let x=0;x<480;x+=4){bloc(x,i*23-2,2,2,col);bloc(x+2,i*23-4,2,2,col)}
-    });
+    ['#140f30','#24174a','#3d2160','#67306a','#a2476a','#d96b5c','#f29a58','#ffc66b'].forEach((col,i)=>bloc(0,i*23,480,24,col));
     for(let i=0;i<50;i++)if(Math.sin(t*2+i)>-.6)bloc(i*97%480,i*37%80,2,2,'#fff');
     c.fillStyle='#ffe9a8';c.beginPath();c.arc(240,160,46,0,7);c.fill();
     for(let x=0;x<480;x+=6){ // deux chaînes de montagnes qui défilent lentement
@@ -88,9 +85,11 @@ const CINEMA={
     const sapin=(x,y,l)=>c.drawImage(decoupe(VILLE,64,0,16,32),1,1,16,32,x-l/2,y-l*2,l,l*2);
     // forêt lointaine posée sur un sol plein
     bloc(0,212,480,58,'#17182e');
-    c.save();c.filter='brightness(.35)';
-    for(let i=0;i<26;i++)sapin(((i*20-t*8)%520+520)%520-20,216+i%3*4,22);
-    c.restore();
+    for(const [y,lum,v,dec] of [[216,.35,8,0],[238,.27,11,9],[262,.2,14,3]]){
+      c.save();c.filter=`brightness(${lum})`;
+      for(let i=0;i<26;i++)sapin(((i*20+dec-t*v)%520+520)%520-20,y+i%3*4,22);
+      c.restore();
+    }
     // la terre tourne sous les pieds du héros, qui marche donc sur place
     const R=250, cy=194+R, tour=t*.2;
     const rond=(r,col)=>{c.fillStyle=col;c.beginPath();c.arc(240,cy,r,0,7);c.fill()};
@@ -100,24 +99,19 @@ const CINEMA={
       bloc(0,-R+19+i*13%52,4+i%3*2,3+i%2,i%3?'#8a6043':'#2c1f26');
     });
     for(let i=0;i<56;i++)poser(i*Math.PI/28-tour,()=>{ // herbes, fleurs et champignons
-      if(i%14===4){bloc(-2,-R-6,4,7,'#f4e6bd');bloc(-6,-R-11,12,6,'#e4534b');bloc(-3,-R-10,2,2,'#fff')}
-      else if(i%5===1){bloc(-1,-R-5,2,6,'#4f8a4a');bloc(-3,-R-8,6,4,'#ffd86b');bloc(-1,-R-7,2,2,'#fff')}
+      if(i%5===1){bloc(-1,-R-5,2,6,'#4f8a4a');bloc(-3,-R-8,6,4,'#ffd86b');bloc(-1,-R-7,2,2,'#fff')}
       else{bloc(-4,-R-3,2,4,'#4f8a4a');bloc(-1,-R-5,2,6,'#4f8a4a');bloc(2,-R-3,2,4,'#4f8a4a')}
     });
-    const pas=t*9, saut=Math.abs(Math.sin(pas))*3;
+    const pas=t*8, saut=Math.abs(Math.sin(pas))*4;
     for(let i=0;i<4;i++){ // poussière soulevée derrière lui
-      const v=(t*1.8+i/4)%1;
-      c.globalAlpha=(1-v)*.7;bloc(226-v*30,190-v*7-i%2*3,3+v*3,3+v*3,'#e9d9ae');
+      const v=(t*1.6+i/4)%1;
+      c.globalAlpha=(1-v)*.6;bloc(228-v*26,191-v*8-i%2*3,3+v*3,3+v*3,'#d9cba8');
     }
-    c.globalAlpha=.35;c.fillStyle='#000';c.beginPath();c.ellipse(240,195,17-saut,4,0,0,7);c.fill();c.globalAlpha=1;
-    for(const [x,phase] of [[231,0],[243,Math.PI]]){ // deux pieds qui avancent tour à tour
-      const a=pas+phase, dx=Math.cos(a)*4, leve=Math.max(0,Math.sin(a))*5;
-      bloc(x+dx-1,183-leve,8,11,'#2c1f26');bloc(x+dx,184-leve,6,6,'#8a6043');bloc(x+dx,190-leve,8,3,'#4a3029');
-    }
-    c.save();c.translate(240,187-saut);c.rotate(.05+Math.sin(pas)*.04);
-    c.drawImage(tuileSeule(DONJON,85),1,1,16,16,-18,-35,36,36);
-    c.translate(19,-10);c.rotate(.2+Math.sin(pas)*.2);
-    c.drawImage(tuileSeule(DONJON,104),1,1,16,16,-12,-17,24,24);
+    c.globalAlpha=1;
+    c.save();c.translate(240,194-saut);c.rotate(Math.sin(pas)*.09);
+    c.drawImage(tuileSeule(DONJON,85),1,1,16,16,-18,-36,36,36);
+    c.translate(20,-12);c.rotate(Math.sin(pas)*.25);
+    c.drawImage(tuileSeule(DONJON,104),1,1,16,16,-12,-16,24,24);
     c.restore();
     for(let i=0;i<18;i++){ // lucioles
       const x=(i*67+Math.sin(t*.7+i)*22)%480, y=250-((t*9+i*31)%100);
