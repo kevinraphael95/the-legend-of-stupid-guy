@@ -30,9 +30,9 @@ const CINEMA={
     const bloc=(x,y,l,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,l,h)};
     const tuile=(n,x,y,l=48,miroir=false)=>{ // (x,y) = pieds
       c.save();c.translate(x,y);if(miroir)c.scale(-1,1);
-      c.drawImage(DONJON,n%12*16,(n/12|0)*16,16,16,-l/2,-l,l,l);c.restore();
+      c.drawImage(tuileSeule(DONJON,n),1,1,16,16,-l/2,-l,l,l);c.restore();
     };
-    const sapin=(x,y,l)=>c.drawImage(VILLE,64,0,16,32,x-l/2,y-l*2,l,l*2);
+    const sapin=(x,y,l)=>c.drawImage(decoupe(VILLE,64,0,16,32),1,1,16,32,x-l/2,y-l*2,l,l*2);
     const nuit=plan===0;
     bloc(0,0,480,270,nuit?'#1b1238':'#8fd0e8');
     if(nuit){

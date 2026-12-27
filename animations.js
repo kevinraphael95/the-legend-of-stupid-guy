@@ -61,13 +61,25 @@ function ombre(x,y,l,a=.3){
   g.fillStyle=`rgba(0,0,0,${a})`;
   g.beginPath();g.ellipse(x,y,l,l*.38,0,0,7);g.fill();
 }
+/* Chaque image est copiée seule, avec 1 px vide autour : les voisines de la planche ne débordent plus */
+const DECOUPES=new Map();
+function decoupe(img,x,y,l,h){
+  const cle=img.src+x+','+y+','+h;
+  if(DECOUPES.has(cle))return DECOUPES.get(cle);
+  const c=document.createElement('canvas');c.width=l+2;c.height=h+2;
+  c.getContext('2d').drawImage(img,x,y,l,h,1,1,l,h);
+  if(img.complete&&img.naturalWidth)DECOUPES.set(cle,c);
+  return c;
+}
+const tuileSeule=(img,n)=>decoupe(img,n%12*16,(n/12|0)*16,16,16);
+
 /* (x,y) = point au sol, au milieu des pieds */
 function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=false}={}){
   g.save();
   g.translate(x,y);g.rotate(angle);g.scale(miroir?-sx:sx,sy);
   g.globalAlpha=alpha;
   if(eclat)g.filter='brightness(3)';
-  g.drawImage(img,n%12*16,(n/12|0)*16,16,16,-l/2,-h,l,h);
+  g.drawImage(tuileSeule(img,n),1,1,16,16,-l/2,-h,l,h);
   g.restore();
 }
 
@@ -154,17 +166,20 @@ function mur(x,y){
     return;
   }
   const r=hasard(x,y), cache=heros.y+.9<y+1&&Math.abs(heros.x-x)<.8&&y-heros.y<1.6;
-  const alpha=cache?.5:1, vent=Math.sin(FX.temps*1.3+x+y*.7)*.025;
   ombre(px+5,pied-7,23);
-  g.save();g.filter=FEUILLAGE[biome];
-  if(r%5===0)sprite(VILLE,28,px,pied,{l:T*1.2,h:T*1.2,angle:vent,alpha});
-  else{ // grand sapin sur deux tuiles
-    const t=1+(r%3)*.08;
-    g.save();g.translate(px,pied-2);g.rotate(vent);g.scale(t,t);g.globalAlpha=alpha;
-    g.drawImage(VILLE,64,0,16,32,-T/2,-T*1.8,T,T*1.8);
-    g.restore();
-  }
+  g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=cache?.5:1;
+  // grand sapin (2 tuiles) ou petit arbre, toujours à l'échelle x3 pour garder des pixels nets
+  if(r%5===0)arbre(decoupe(VILLE,64,32,16,16),16,px,pied,x+y*.7);
+  else arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7);
   g.restore();
+}
+/* le vent décale le feuillage par bandes d'un pixel entier : le tronc ne bouge pas */
+function arbre(image,haut,px,pied,phase){
+  const P=T/16, souffle=Math.sin(FX.temps*1.6+phase);
+  for(let ligne=0;ligne<haut;ligne+=4){
+    const decalage=Math.round(souffle*(1-(ligne+4)/haut)*1.4)*P;
+    g.drawImage(image,0,ligne+1,18,4,px-9*P+decalage,pied-haut*P+ligne*P,18*P,4*P);
+  }
 }
 
 function ennemi(o){
