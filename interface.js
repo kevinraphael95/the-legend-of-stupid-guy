@@ -49,11 +49,11 @@ const INV={
     cadre(24,290,328,100,'Armes');
     if(!heros.armes.length){g.fillStyle='#b9c9bd';g.font='16px system-ui';g.fillText('Aucune arme',188,354);return}
     heros.armes.forEach((a,i)=>{
-      const l=146, x=heros.armes.length>1?38+i*154:115, actif=a===ARSENAL.actuelle();
+      const n=heros.armes.length, l=n>2?98:146, x=n>1?38+i*(l+(n>2?3:8)):115, actif=a===ARSENAL.actuelle();
       g.fillStyle=actif?'#3a4a2c':'#0c1914';g.fillRect(x,334,l,40);
       g.lineWidth=2;g.strokeStyle=actif?'#ffd86b':'#4a6b53';g.strokeRect(x,334,l,40);
       g.fillStyle='#fff';g.font='15px system-ui';
-      g.fillText(ARMES[a].nom+(a==='bombes'?' × '+heros.stock:''),x+l/2,354);
+      g.fillText(ARMES[a].nom+(a==='bombes'?' × '+heros.stock:''),x+l/2,354,l-6);
     });
   },
   bourse(){
