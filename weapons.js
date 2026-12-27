@@ -60,14 +60,14 @@ const ARSENAL={
     ombre(px,py,13);
     sprite(VILLE,29,px,py,{l:T*.8,h:T*.8,sx:gonfle,sy:gonfle,eclat:t%.3<.15&&t<.7});
   },
-  dessiner(){
-    for(const f of this.fleches){
+  fleche(f){
       g.save();g.translate(f.x*T+T/2,f.y*T+T/2);g.rotate(Math.atan2(f.dy,f.dx));
       g.fillStyle='#3b2416';g.fillRect(-16,-3,30,6);g.fillStyle='#e8c48a';g.fillRect(-15,-1,28,3);
       g.fillStyle='#dfe8f0';g.beginPath();g.moveTo(21,0);g.lineTo(11,-7);g.lineTo(11,7);g.fill();
       g.fillStyle='#e4534b';g.fillRect(-18,-6,7,4);g.fillRect(-18,2,7,4);
       g.restore();
-    }
+  },
+  dessiner(){
     for(const b of this.booms){
       g.fillStyle=`rgba(255,190,70,${b.t*2.5})`;g.beginPath();
       g.arc(b.x*T+T/2,b.y*T+T/2,T*1.7*(1-b.t),0,7);g.fill();
