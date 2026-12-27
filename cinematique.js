@@ -75,8 +75,8 @@ const CINEMA={
     ['#140f30','#24174a','#3d2160','#67306a','#a2476a','#d96b5c','#f29a58','#ffc66b'].forEach((col,i)=>bloc(0,i*23,480,24,col));
     for(let i=0;i<50;i++)if(Math.sin(t*2+i)>-.6)bloc(i*97%480,i*37%80,2,2,'#fff');
     c.fillStyle='#ffe9a8';c.beginPath();c.arc(240,160,46,0,7);c.fill();
-    for(let x=0;x<480;x+=6){ // deux chaînes de montagnes
-      const a=150+Math.abs((x%160)-80)*.6, b=176+Math.abs(((x+70)%120)-60)*.5;
+    for(let x=0;x<480;x+=6){ // deux chaînes de montagnes qui défilent lentement
+      const a=150+Math.abs(((x+t*2)%160)-80)*.6, b=176+Math.abs(((x+70+t*4)%120)-60)*.5;
       bloc(x,a,6,270-a,'#4a2a62');bloc(x,b,6,270-b,'#2e2350');
     }
     // la tour de la Sorcière Irritante
@@ -84,13 +84,31 @@ const CINEMA={
     bloc(388,114,6,8,Math.sin(t*5)>-.4?'#c77dff':'#6a3a8a');
     const sapin=(x,y,l)=>c.drawImage(decoupe(VILLE,64,0,16,32),1,1,16,32,x-l/2,y-l*2,l,l*2);
     c.save();c.filter='brightness(.35)';
-    for(let i=0;i<20;i++)sapin(i*26,214+i%3*5,28);
+    for(let i=0;i<20;i++)sapin(((i*26-t*10)%520+520)%520-20,214+i%3*5,28);
     c.restore();
-    for(let x=0;x<480;x+=4){const y=190+((x-240)/240)**2*48;bloc(x,y,4,270-y,'#14261f');bloc(x,y,4,4,'#3f7a4a')}
-    c.drawImage(tuileSeule(DONJON,85),1,1,16,16,222,156+Math.round(Math.sin(t*2)),36,36);
-    c.drawImage(tuileSeule(DONJON,104),1,1,16,16,254,164+Math.round(Math.sin(t*2)),24,24);
-    c.save();c.filter='brightness(.55)';
-    for(const [x,l] of [[70,54],[110,38],[372,40],[412,56]])sapin(x,278,l);
+    // la terre tourne sous les pieds du héros, qui marche donc sur place
+    const R=290, cy=190+R, tour=t*.16;
+    const rond=(r,col)=>{c.fillStyle=col;c.beginPath();c.arc(240,cy,r,0,7);c.fill()};
+    rond(R,'#3f7a4a');rond(R-6,'#2c5238');rond(R-14,'#14261f');
+    const poser=(angle,f)=>{c.save();c.translate(240,cy);c.rotate(angle);f();c.restore()};
+    for(let i=0;i<70;i++)poser(i*2.4-tour,()=>{ // cailloux et racines dans la terre
+      bloc(0,-R+20+i*17%70,5+i%3*3,3,i%4?'#22392b':'#4a3a2a');
+    });
+    for(let i=0;i<48;i++)poser(i*Math.PI/24-tour,()=>{ // sapins, fleurs et herbes en surface
+      if(i%8===3)sapin(0,-R+4,20+i%3*5);
+      else if(i%6===1){bloc(-1,-R-6,2,6,'#3f7a4a');bloc(-3,-R-9,6,4,i%12===1?'#ffd86b':'#e4534b')}
+      else{bloc(-3,-R-3,2,4,'#5c9c5c');bloc(1,-R-5,2,6,'#5c9c5c')}
+    });
+    const pas=t*8, saut=Math.abs(Math.sin(pas))*4;
+    for(let i=0;i<4;i++){ // poussière soulevée derrière lui
+      const v=(t*1.6+i/4)%1;
+      c.globalAlpha=(1-v)*.6;bloc(228-v*26,189-v*8-i%2*3,3+v*3,3+v*3,'#d9cba8');
+    }
+    c.globalAlpha=1;
+    c.save();c.translate(240,192-saut);c.rotate(Math.sin(pas)*.09);
+    c.drawImage(tuileSeule(DONJON,85),1,1,16,16,-18,-36,36,36);
+    c.translate(20,-12);c.rotate(Math.sin(pas)*.25);
+    c.drawImage(tuileSeule(DONJON,104),1,1,16,16,-12,-16,24,24);
     c.restore();
     for(let i=0;i<18;i++){ // lucioles
       const x=(i*67+Math.sin(t*.7+i)*22)%480, y=250-((t*9+i*31)%100);
