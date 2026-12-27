@@ -326,14 +326,18 @@ function dessiner(){
   }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
   g.textAlign='center';g.textBaseline='middle';
-  cadre(8,8,Math.max(190,30+heros.max*26),66);
-  for(let i=0;i<heros.max;i++)icone(i<heros.pv?'coeur':'vide',30+i*26,28,20);
-  g.fillStyle='#e9d9ae';g.font='bold 17px Georgia,serif';
-  icone('piece',30,55,16);g.fillText(heros.or,54,55);
-  icone('cle',90,55,18);g.fillText(heros.cles,114,55);
-  g.fillText('Ét. '+etage,164,55);
-  cadre(592,56,120,86);
-  planCarte(652,99,104,70,18);
+  // interface compacte, sur la bordure de murs : la zone de jeu reste dégagée
+  const fin_coeurs=16+heros.max*20;
+  g.globalAlpha=.88;
+  cadre(6,6,fin_coeurs+160,34);
+  for(let i=0;i<heros.max;i++)icone(i<heros.pv?'coeur':'vide',24+i*20,23,16);
+  g.fillStyle='#e9d9ae';g.font='bold 15px Georgia,serif';
+  icone('piece',fin_coeurs+18,23,14);g.fillText(heros.or,fin_coeurs+40,23);
+  icone('cle',fin_coeurs+68,23,16);g.fillText(heros.cles,fin_coeurs+90,23);
+  g.fillText('Ét. '+etage,fin_coeurs+132,23);
+  cadre(600,474,114,48);
+  planCarte(657,498,100,36,12);
+  g.globalAlpha=1;
   ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();
   if(etat!=='jeu')ecranMort();

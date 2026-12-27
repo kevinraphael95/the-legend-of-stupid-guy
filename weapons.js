@@ -87,12 +87,14 @@ const ARSENAL={
   },
   hud(){
     const a=this.actuelle();
-    cadre(502,8,210,40);
-    g.font='bold 17px Georgia,serif';g.fillStyle=a?'#e9d9ae':'#b9c9bd';
-    g.fillText(a?ARMES[a].nom+(a==='bombes'?' × '+heros.stock:'')+(heros.armes.length>1?'  ⇄':''):'Aucune arme',607,29);
+    g.globalAlpha=.88;
+    cadre(524,6,190,34);
+    g.font='bold 15px Georgia,serif';g.fillStyle=a?'#e9d9ae':'#b9c9bd';
+    g.fillText(a?ARMES[a].nom+(a==='bombes'?' × '+heros.stock:'')+(heros.armes.length>1?'  ⇄':''):'Aucune arme',619,23,176);
     if(this.duree>0){
-      cadre(150,470,420,44);
-      g.fillStyle='#ffd86b';g.font='bold 20px Georgia,serif';g.fillText(this.message,360,492,396);
+      cadre(190,488,340,32);
+      g.fillStyle='#ffd86b';g.font='bold 16px Georgia,serif';g.fillText(this.message,360,504,320);
     }
+    g.globalAlpha=1;
   }
 };
