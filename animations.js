@@ -173,13 +173,12 @@ function mur(x,y){
   else arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7);
   g.restore();
 }
-/* le vent décale le feuillage par bandes d'un pixel entier : le tronc ne bouge pas */
+/* léger balancement de tout l'arbre, lent, pivot au pied */
 function arbre(image,haut,px,pied,phase){
-  const P=T/16, souffle=Math.sin(FX.temps*1.6+phase);
-  for(let ligne=0;ligne<haut;ligne+=4){
-    const decalage=Math.round(souffle*(1-(ligne+4)/haut)*1.4)*P;
-    g.drawImage(image,0,ligne+1,18,4,px-9*P+decalage,pied-haut*P+ligne*P,18*P,4*P);
-  }
+  const P=T/16;
+  g.save();g.translate(px,pied-2);g.rotate(Math.sin(FX.temps*1.3+phase)*.025);
+  g.drawImage(image,1,1,16,haut,-8*P,2-haut*P,16*P,haut*P);
+  g.restore();
 }
 
 function ennemi(o){
