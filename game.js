@@ -94,7 +94,7 @@ function charger(){
 function descendre(){
   etage++;plan=genererEtage(etage);pos=[4,3];
   heros.x=7;heros.y=7;heros.grace=1;charger();FX.fondu=1;
-  ARSENAL.message='Étage '+etage;ARSENAL.duree=2;
+  ARSENAL.message='Niveau '+etage;ARSENAL.duree=2;
 }
 function nouveau(){
   heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cles:0,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
