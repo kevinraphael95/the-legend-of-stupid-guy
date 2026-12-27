@@ -74,7 +74,7 @@ function remplir(r){
   if(r.type==='boss')objets.push(creer(7,3,'B'));
   if(r.cle)objets.push({type:'k',x:7,y:5});
   if(r.type==='depart'&&etage===1)objets.push({type:'C',x:5,y:5});
-  if(r.type==='tresor')objets.push(heros.armes.length<2?{type:'C',x:7,y:5}:{type:'a',x:7,y:5,bonus:parmi(AMELIOS)});
+  if(r.type==='tresor')objets.push(heros.armes.filter(a=>a!=='bombes').length<2?{type:'C',x:7,y:5}:{type:'a',x:7,y:5,bonus:parmi(AMELIOS)});
   if(r.type==='boutique'){
     const m={type:'M',x:7,y:3,touche:0};objets.push(m);
     // à partir de 3 meurtres : 25 % de chances d'attaque à vue, +25 % par meurtre ensuite
@@ -181,7 +181,7 @@ function ramasser(o){
   }else if(o.type==='a'){o.bonus.effet(h);h.bonus.push(o.bonus.ico);ARSENAL.message=o.bonus.nom;ARSENAL.duree=2.5}
   else if(o.type==='k')h.cles++;
   else if(o.type==='o')h.or++;
-  else if(o.type==='f'){h.stock+=3;ARSENAL.message='+3 champignons';ARSENAL.duree=1.2}
+  else if(o.type==='f'){h.stock+=3;if(!h.armes.includes('bombes'))h.armes.push('bombes');ARSENAL.message='+3 champignons';ARSENAL.duree=1.2}
   else o.type==='h'?h.rouges++:h.bleues++;
   o.type==='o'||o.type==='k'?SON.cle():SON.coeur();
   FX.eclats(o.x,o.y,'#ffe066',14);
@@ -226,7 +226,7 @@ function maj(dt){
       continue;
     }
     if(o.type==='C'){
-      if(!o.ouvert&&proche(o,h.x,h.y,.9)&&h.armes.length<2)ARSENAL.ouvrir(o);
+      if(!o.ouvert&&proche(o,h.x,h.y,.9)&&h.armes.filter(a=>a!=='bombes').length<2)ARSENAL.ouvrir(o);
       continue;
     }
     if(o.type==='T'){if(proche(o,h.x,h.y,.6))return descendre();continue}
