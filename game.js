@@ -56,7 +56,7 @@ function charger(){
 function nouveau(){
   for(const k in cache)delete cache[k];
   pos=[0,0];heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cle:false,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
-    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,recharge:0,stock:3,meche:0};
+    rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:3,meche:0};
   ARSENAL.duree=0;
   etat='jeu';INV.ouvert=false;FX.glisse=null;FX.fondu=1;charger();
 }
@@ -64,7 +64,7 @@ function changer(dx,dy){
   FX.glisser(dx,dy); // photo de l'ancienne zone avant de la quitter
   pos[0]+=dx;pos[1]+=dy;
   if(dx)heros.x=dx>0?0:W-1;else heros.y=dy>0?0:H-1;
-  heros.invincible=1;charger();SON.salle();
+  heros.grace=1;charger(); // protégé à l'arrivée, sans clignoterSON.salle();
 }
 function libre(x,y){
   // boîte un peu plus petite que la case
@@ -91,7 +91,7 @@ function blesser(o,degats,dx,dy){
 }
 function toucherHeros(dx,dy){
   const h=heros;
-  if(h.invincible>0||etat!=='jeu')return;
+  if(h.invincible>0||h.grace>0||etat!=='jeu')return;
   h.pv--;h.invincible=1.2;bouger(h,dx,dy);
   FX.eclats(h.x,h.y,'#ff4d4d',12);FX.secousse=.3;SON.blesse();
   if(h.pv<=0){etat='perdu';SON.perdu()}
@@ -110,7 +110,7 @@ function maj(dt){
     h.poussiere-=dt;
     if(h.poussiere<=0){h.poussiere=.18;SON.pas();FX.eclats(h.x,h.y,'#d9cba855',2,.8)}
   }
-  h.coup-=dt;h.invincible-=dt;h.vitesse-=dt;
+  h.coup-=dt;h.invincible-=dt;h.grace-=dt;h.vitesse-=dt;
   SON.ambiance(dt,salle.donjon);
   ARSENAL.maj(dt);
   if(h.x<-.4)return changer(-1,0);
