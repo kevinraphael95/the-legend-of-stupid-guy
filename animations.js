@@ -350,15 +350,20 @@ function ecranMort(){
   g.save();
   g.fillStyle=`rgba(0,0,0,${.75*doux(0,1.5)+.25*doux(4.2,.8)})`;g.fillRect(0,0,W*T,H*T);
   g.globalAlpha=doux(.6,1.6)*(1-doux(4.2,.8));
-  const bande=g.createLinearGradient(0,190,0,340);
-  bande.addColorStop(0,'#0000');bande.addColorStop(.3,'#000');bande.addColorStop(.7,'#000');bande.addColorStop(1,'#0000');
-  g.fillStyle=bande;g.fillRect(0,190,W*T,150);
-  g.translate(360,258);
-  const zoom=1+t*.025;g.scale(zoom,zoom);
-  g.fillStyle='#a11d1d';g.font='56px "Times New Roman",Georgia,serif';g.letterSpacing='4px';
-  g.fillText('VOUS ÊTES MORT',0,0,620);
-  g.fillStyle='#8d8578';g.font='18px Georgia,serif';g.letterSpacing='1px';
-  g.fillText('Étage '+etage,0,48);
+  // bandeau aux couleurs des menus : vert profond, double liseré doré, losanges
+  g.fillStyle='#14261f';g.fillRect(0,194,720,140);
+  for(const [y,ep,c] of [[194,3,'#c9a45c'],[201,1,'#6e5a32'],[326,1,'#6e5a32'],[331,3,'#c9a45c']]){g.fillStyle=c;g.fillRect(0,y,720,ep)}
+  const losange=(x,y,r)=>{g.fillStyle='#e9d9ae';g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.fill()};
+  losange(360,195,9);losange(360,333,9);
+  g.save();
+  g.translate(360,250);
+  const zoom=1+t*.015;g.scale(zoom,zoom);
+  g.font='bold 48px Georgia,serif';g.letterSpacing='3px';
+  g.fillStyle='#06100b';g.fillText('VOUS ÊTES MORT',0,4,620);
+  g.fillStyle='#d8493f';g.fillText('VOUS ÊTES MORT',0,0,620);
+  g.restore();
+  g.fillStyle='#6e5a32';g.fillRect(220,284,280,1);
+  g.fillStyle='#e9d9ae';g.font='bold 19px Georgia,serif';g.fillText('◆  Étage '+etage+'  ◆',360,306);
   g.restore();
 }
 
