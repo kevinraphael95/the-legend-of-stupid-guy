@@ -112,7 +112,7 @@ function derriere(x,y){
   const d=DIRS.find(d=>d[2]===x&&d[3]===y);
   return d&&plan.get((pos[0]+d[0])+','+(pos[1]+d[1]));
 }
-function libre(x,y,joueur){
+function libre(x,y,joueur,fantome){
   // boîte un peu plus petite que la case
   return [[.15,.3],[.85,.3],[.15,.9],[.85,.9]].every(([a,b])=>{
     const cx=Math.floor(x+a), cy=Math.floor(y+b), c=salle.sol[cy]?.[cx];
@@ -125,12 +125,20 @@ function libre(x,y,joueur){
       }
       return true;
     }
-    return c===undefined?joueur:c==='.';
+    if(c===undefined)return joueur;
+    return c==='.'||fantome||coinLibre(x+a-cx,y+b-cy,cx,cy);
   });
 }
+/* arbres et eau ont les coins arrondis : (u,v) = position dans la case */
+function coinLibre(u,v,cx,cy,r=.35){
+  const du=u<r?r-u:u>1-r?u-1+r:0, dv=v<r?r-v:v>1-r?v-1+r:0;
+  if(!du||!dv||du*du+dv*dv<=r*r)return false;
+  // un coin ne s'arrondit que s'il dépasse : les deux cases voisines sont libres
+  return salle.sol[cy]?.[cx+(u<.5?-1:1)]==='.'&&salle.sol[cy+(v<.5?-1:1)]?.[cx]==='.';
+}
 function bouger(e,dx,dy){
-  if(libre(e.x+dx,e.y,e===heros))e.x+=dx;
-  if(libre(e.x,e.y+dy,e===heros))e.y+=dy;
+  if(libre(e.x+dx,e.y,e===heros,e.fantome))e.x+=dx;
+  if(libre(e.x,e.y+dy,e===heros,e.fantome))e.y+=dy;
 }
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
@@ -201,7 +209,8 @@ function maj(dt){
   if(dx||dy){
     h.dx=dx;h.dy=dx?0:dy;h.marche=true;
     if(dx)h.gauche=dx<0;
-    const n=Math.hypot(dx,dy), v=h.allure+(h.vitesse>0?2:0);
+    const englue=salle.toiles?.some(t=>proche(t,h.x,h.y,.7));
+    const n=Math.hypot(dx,dy), v=(h.allure+(h.vitesse>0?2:0))*(englue?.45:1);
     bouger(h,dx/n*v*dt,dy/n*v*dt);
     // aide à s'aligner sur les portes
     const k=Math.min(1,dt*10);
@@ -243,6 +252,16 @@ function maj(dt){
         const vx=vise?h.x-o.x:Math.random()-.5, vy=vise?h.y-o.y:Math.random()-.5, n=Math.hypot(vx,vy)||1;
         o.dx=vx/n;o.dy=vy/n;o.t=.6;
       }
+      if(o.sprite===121){ // fantôme : traverse arbres et eau de temps en temps
+        o.phase=(o.phase??2+Math.random()*4)-dt;
+        if(o.phase<=0){
+          if(!o.fantome){o.fantome=true;o.phase=1+Math.random()*2}
+          else if(libre(o.x,o.y)){o.fantome=false;o.phase=3+Math.random()*4} // jamais coincé dans un arbre
+        }
+      }
+      if(o.sprite===122&&!o.aTisse&&(o.tisse=(o.tisse??1.5+Math.random()*3)-dt)<=0){ // araignée : une seule toile
+        o.aTisse=true;(salle.toiles||=[]).push({x:o.x,y:o.y});
+      }
       const v=1.4+etage*.1;
       if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
       o.x=Math.max(1,Math.min(W-2,o.x));o.y=Math.max(1,Math.min(H-2,o.y));
@@ -253,6 +272,7 @@ function maj(dt){
     }
     if(o.touche<=0&&proche(o,h.x,h.y,gros?.9:.65))toucherHeros(o.dx*.7,o.dy*.7);
   }
+  if(nettoyee())salle.toiles=[];
   if(!salle.net&&nettoyee())recompense();
 }
 
