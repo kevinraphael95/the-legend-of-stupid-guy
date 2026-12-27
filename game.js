@@ -58,7 +58,7 @@ function remplir(r){
   const theme=THEMES[(etage-1)%3], objets=[];
   const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
   for(const [dx,dy,x,y] of DIRS)if(plan.has((r.x+dx)+','+(r.y+dy)))sol[y][x]='P';
-  const libreIci=(x,y)=>sol[y][x]==='.'&&x!==7&&y!==5;
+  const libreIci=(x,y)=>sol[y][x]==='.'&&Math.abs(x-7)>1&&(y<4||y>7); // larges allées entre les passages
   if(r.type==='normale'||r.type==='boss'){
     for(let n=r.type==='boss'?0:2+hz(5);n>0;n--){
       const i=2+hz(W-5), j=2+hz(H-5), c=theme==='lac'&&n%2?'~':'#';
