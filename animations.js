@@ -187,14 +187,17 @@ const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
 function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
+  // héros, ennemi, objet ou bombe derrière : l'obstacle devient transparent
+  const cache=[heros,...salle.objets,...ARSENAL.bombes].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<1.6);
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
-    sprite(DONJON,40,px,pied);
-    g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);
-    sprite(DONJON,40,px,pied-22);
+    const alpha=cache?.5:1;
+    sprite(DONJON,40,px,pied,{alpha});
+    g.globalAlpha=alpha;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
+    sprite(DONJON,40,px,pied-22,{alpha});
     g.fillStyle='#fff2';g.fillRect(x*T,pied-T-22,T,3);
     return;
   }
-  const r=hasard(x,y), cache=heros.y+.9<y+1&&Math.abs(heros.x-x)<.8&&y-heros.y<1.6;
+  const r=hasard(x,y);
   ombre(px+5,pied-7,23);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=cache?.5:1;
   // grand sapin (2 tuiles) ou petit arbre, toujours à l'échelle x3 pour garder des pixels nets
@@ -322,6 +325,7 @@ function scene(avecHero=true){
       sprite(o.type==='k'?VILLE:DONJON,{k:117,h:115,v:116}[o.type],px,py-z,{sx});
     }]);
   }
+  for(const b of ARSENAL.bombes)debout.push([b.y*T+T*.9,()=>ARSENAL.bombe(b.x,b.y,b.t)]);
   if(avecHero)debout.push([heros.y*T+T*.9,hero]);
   debout.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
 
