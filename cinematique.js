@@ -72,7 +72,21 @@ const CINEMA={
   peindreTitre(c,t){
     c.imageSmoothingEnabled=false;
     const bloc=(x,y,l,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,l,h)};
-    ['#140f30','#24174a','#3d2160','#67306a','#a2476a','#d96b5c','#f29a58','#ffc66b'].forEach((col,i)=>bloc(0,i*23,480,24,col));
+    // ciel en gros pixels, dégradé tramé, calculé une seule fois
+    if(!this.ciel){
+      const coul=[0x140f30,0x24174a,0x3d2160,0x67306a,0xa2476a,0xd96b5c,0xf29a58,0xffc66b];
+      const trame=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+      this.ciel=document.createElement('canvas');this.ciel.width=240;this.ciel.height=106;
+      const k=this.ciel.getContext('2d');
+      for(let y=0;y<106;y++)for(let x=0;x<240;x++){
+        const p=Math.min(7,Math.max(0,(y*2-12)/24))*4; // 4 paliers entre 2 couleurs
+        const n=Math.min(28,Math.floor(p+(trame[y%4*4+x%4]+.5)/16))/4;
+        const i=Math.min(6,n|0), f=n-i;
+        const v=d=>Math.round((coul[i]>>d&255)*(1-f)+(coul[i+1]>>d&255)*f);
+        k.fillStyle=`rgb(${v(16)},${v(8)},${v(0)})`;k.fillRect(x,y,1,1);
+      }
+    }
+    c.drawImage(this.ciel,0,0,480,212);
     for(let i=0;i<50;i++)if(Math.sin(t*2+i)>-.6)bloc(i*97%480,i*37%80,2,2,'#fff');
     c.fillStyle='#ffe9a8';c.beginPath();c.arc(240,160,46,0,7);c.fill();
     for(let x=0;x<480;x+=6){ // deux chaînes de montagnes qui défilent lentement
