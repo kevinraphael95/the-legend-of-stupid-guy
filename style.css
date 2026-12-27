@@ -75,3 +75,13 @@ canvas#jeu{width:min(100vw,100dvh*720/528);border:0;border-radius:0;image-render
 #ouvrir{position:fixed;left:.4rem;bottom:.4rem;margin:0;opacity:.5;font-size:.85rem}
 #ouvrir:hover,#ouvrir:focus-visible{opacity:1}
 @media(pointer:coarse){canvas#jeu{width:min(100vw,(100dvh - 4.5rem)*720/528)}#ouvrir{bottom:auto;top:.4rem}}
+
+/* écran titre au même format que le jeu */
+:root{--jeu:min(100vw,100dvh*720/528)}
+#menu.titre,#menu.options.sur-titre{background:#06100b}
+.decor{inset:0;margin:auto;width:var(--jeu);height:auto;aspect-ratio:720/528}
+.titre .panneau{margin:auto;width:var(--jeu);height:calc(var(--jeu)*528/720);min-height:17rem;padding:calc(var(--jeu)*.04) 1rem calc(var(--jeu)*.015)}
+.titre .logo{font-size:calc(var(--jeu)*.11)}
+.titre .choix{font-size:clamp(1rem,calc(var(--jeu)*.033),1.6rem);padding:.15rem 1.5rem}
+.titre .debut:focus{margin-bottom:calc(var(--jeu)*.05)}
+.decor{border:0;border-radius:0}
