@@ -188,7 +188,8 @@ function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
   // héros, ennemi, objet ou bombe derrière : l'obstacle devient transparent
-  const cache=[heros,...salle.objets,...ARSENAL.bombes].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<1.6);
+  const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
+  const cache=[heros,...salle.objets,...ARSENAL.bombes].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     const alpha=cache?.5:1;
     sprite(DONJON,40,px,pied,{alpha});
@@ -200,14 +201,12 @@ function mur(x,y){
   const r=hasard(x,y);
   ombre(px+5,pied-7,23);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=cache?.5:1;
-  // grand sapin (2 tuiles) ou petit arbre, toujours à l'échelle x3 pour garder des pixels nets
-  if(r%5===0)arbre(decoupe(VILLE,64,32,16,16),16,px,pied,x+y*.7);
-  else arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7);
+  // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
+  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,r%3===0?4:3);
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
-function arbre(image,haut,px,pied,phase){
-  const P=T/16;
+function arbre(image,haut,px,pied,phase,P=3){
   g.save();g.translate(px,pied-2);g.rotate(Math.sin(FX.temps*1.3+phase)*.025);
   g.drawImage(image,1,1,16,haut,-8*P,2-haut*P,16*P,haut*P);
   g.restore();
