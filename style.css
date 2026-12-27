@@ -30,3 +30,7 @@ input[type=range]{width:100%;accent-color:#ffd86b}
 .aide{font-size:.8rem;color:#b9c9bd;margin-top:.8rem}
 .intro .panneau{text-align:center;gap:1rem}
 .histoire{font-size:1.15rem;line-height:1.5}
+.cine{width:100%;border:4px solid #ffd86b;border-radius:.6rem;image-rendering:pixelated}
+.intro .histoire{min-height:3.5em}
+.intro{background:#06100b}
+#menu.intro{background:#06100b}
