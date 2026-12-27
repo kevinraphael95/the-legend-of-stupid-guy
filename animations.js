@@ -105,9 +105,11 @@ function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
 function porte(x,y){
   const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
   const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
-  for(let i=0;i<90;i++){ // sentier en pixels qui s'efface vers la salle
-    const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>8)%34-17;
-    bloc(px+ix*long+iy*large-4,py+iy*long+ix*large-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
+  // large sentier plein, qui s'effrite seulement au bout et sur les côtés
+  for(let d=-24;d<T*2.6;d+=6)for(let l=-24;l<24;l+=6){
+    const h=hasard(d+x*31+999,l+y*17+999);
+    if((Math.abs(l+3)>15&&h%3===0)||(d>T*1.8&&h%2))continue;
+    bloc(px+ix*d+iy*(l+3)-3,py+iy*d+ix*(l+3)-3,6,6,pierre?(h%5?'#8d8a99':'#76737f'):(h%5?'#d3a067':'#bd8a55'));
   }
   // indice de ce qui attend derrière
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
@@ -189,7 +191,7 @@ function mur(x,y){
   const px=x*T+T/2, pied=(y+1)*T;
   // héros, ennemi, objet ou bombe derrière : l'obstacle devient transparent
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
-  const cache=[heros,...salle.objets,...ARSENAL.bombes].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
+  const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches,...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     const alpha=cache?.5:1;
     sprite(DONJON,40,px,pied,{alpha});
@@ -202,7 +204,7 @@ function mur(x,y){
   ombre(px+5,pied-7,23);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=cache?.5:1;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,r%3===0?4:3);
+  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
@@ -325,6 +327,11 @@ function scene(avecHero=true){
     }]);
   }
   for(const b of ARSENAL.bombes)debout.push([b.y*T+T*.9,()=>ARSENAL.bombe(b.x,b.y,b.t)]);
+  for(const f of ARSENAL.fleches)debout.push([f.y*T+T*.9,()=>ARSENAL.fleche(f)]);
+  for(const b of salle.boules)debout.push([b.y*T+T*.9,()=>{
+    g.fillStyle=b.couleur||'#e4534b';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,9,0,7);g.fill();
+    g.fillStyle='#ffd0a0';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,4,0,7);g.fill();
+  }]);
   if(avecHero)debout.push([heros.y*T+T*.9,hero]);
   debout.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
 
@@ -334,10 +341,6 @@ function scene(avecHero=true){
   }
   g.globalAlpha=1;
   ARSENAL.dessiner();
-  for(const b of salle.boules){
-    g.fillStyle=b.couleur||'#e4534b';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,9,0,7);g.fill();
-    g.fillStyle='#ffd0a0';g.beginPath();g.arc(b.x*T+T/2,b.y*T+T/2,4,0,7);g.fill();
-  }
   lumiere(donjon);
   g.restore();
 
