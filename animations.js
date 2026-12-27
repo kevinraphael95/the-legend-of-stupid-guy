@@ -340,7 +340,7 @@ function dessiner(){
   g.fillStyle='#e9d9ae';g.font='bold 15px Georgia,serif';
   icone('piece',fin_coeurs+18,23,14);g.fillText(heros.or,fin_coeurs+40,23);
   icone('cle',fin_coeurs+68,23,16);g.fillText(heros.cles,fin_coeurs+90,23);
-  g.fillText('Ét. '+etage,fin_coeurs+132,23);
+  g.fillText('Niv. '+etage,fin_coeurs+132,23);
   cadre(600,474,114,48);
   planCarte(657,498,100,36,12);
   g.globalAlpha=1;
@@ -369,7 +369,7 @@ function ecranMort(){
   g.fillStyle='#d8493f';g.fillText('VOUS ÊTES MORT',0,0,620);
   g.restore();
   g.fillStyle='#6e5a32';g.fillRect(220,284,280,1);
-  g.fillStyle='#e9d9ae';g.font='bold 19px Georgia,serif';g.fillText('◆  Étage '+etage+'  ◆',360,306);
+  g.fillStyle='#e9d9ae';g.font='bold 19px Georgia,serif';g.fillText('◆  Niveau '+etage+'  ◆',360,306);
   g.restore();
 }
 
