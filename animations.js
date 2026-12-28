@@ -183,30 +183,7 @@ function eau(){
   return salle.eau=c;
 }
 
-const FEUILLAGE={foret:'none',lac:'hue-rotate(22deg)'};
-/* sapins en pixels : étages de branches, lumière venant d'en haut à gauche (3 variantes) */
-const SAPINS=[];
-function sapin(v){
-  if(SAPINS[v])return SAPINS[v];
-  const c=document.createElement('canvas');c.width=18;c.height=34;
-  const k=c.getContext('2d'), et=6+v%2;
-  const point=(x,y,col)=>{k.fillStyle=col;k.fillRect(x+1,y+1,1,1)};
-  const feuille=(x,y)=>{
-    if(y<0||y>27)return false;
-    const l=Math.min(8,2+y*.18+((y+v)%et)*.42-(hasard(y+v*9,x<8?3:4)%3===0?.7:0));
-    return Math.abs(x-7.5)<l;
-  };
-  for(let y=26;y<32;y++){point(6,y,'#2a1a1f');point(7,y,'#8a5a3c');point(8,y,'#5c3a2e');point(9,y,'#2a1a1f')}
-  for(let y=0;y<28;y++)for(let x=0;x<16;x++){
-    if(!feuille(x,y))continue;
-    const bas=(y+v)%et, h=hasard(x+v*31,y*7);
-    let n=2.4-(x-7.5)*.22-bas*.3+(h%5===0?1:h%7===0?-1:0);
-    if(bas>=et-1)n=.6;
-    const bord=!feuille(x-1,y)||!feuille(x+1,y)||!feuille(x,y-1)||!feuille(x,y+1);
-    point(x,y,bord?'#132a2b':['#1c3d34','#27563a','#39743f','#5a9645','#8dbb55'][Math.max(0,Math.min(4,Math.round(n)))]);
-  }
-  return SAPINS[v]=c;
-}
+const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
 /* ombres portées (vers la droite) et sous-bois, préparés une fois par salle */
 function sousBois(){
   if(salle.bois)return salle.bois;
@@ -276,7 +253,7 @@ function mur(x,y){
   const r=hasard(x,y);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(sapin(r%3),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
+  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
