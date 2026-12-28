@@ -197,10 +197,17 @@ function porte(x,y){
     if(r?.verrou)cadenas(px,haut+16);
   };
   if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
-  if(ferme)for(let i=0;i<26;i++){
-    const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
-    bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
-  }
+  if(ferme)return ()=>{ // un roncier en trois touffes, bordé comme les arbres
+    const touffes=ix?[[0,-12],[0,16],[0,2]]:[[-13,0],[13,0],[0,5]];
+    ombre(px,py+18,24);
+    for(const [a,b] of touffes){
+      const gx=px+a-15, gy=py+b-14;
+      contour(gx,gy,30,28,12,8);
+      g.fillStyle='#2f6b42';g.fill(forme(gx,gy,30,28,12,8));
+      g.fillStyle='#4a9456';g.fill(forme(gx+4,gy+3,20,14,8,6));
+      for(const [u,v] of [[7,18],[20,8],[18,20]])bloc(gx+u,gy+v,3,3,'#d9c7a0'); // épines
+    }
+  };
 }
 
 function sol(donjon){
@@ -413,7 +420,10 @@ function scene(avecHero=true){
       const sousPorte=l[x]==='#'&&salle.sol[y-1]?.[x]==='P'&&(x===0||x===W-1);
       debout.push([(y+1)*T+(sousPorte?3*T+1:0),()=>mur(x,y)]);
     }
-    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+23,p])}
+    if(c==='P'){
+      // sur les côtés, dessinée après le petit arbre du dessous
+      const p=porte(x,y);if(p)debout.push([(y+1)*T+(x===0||x===W-1?T+1:23),p]);
+    }
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
