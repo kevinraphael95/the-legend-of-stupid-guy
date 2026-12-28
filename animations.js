@@ -109,6 +109,13 @@ function fond(){
 
 /* passage : sentier dans la forêt, barré par des ronces (combat) ou un rocher (clé) */
 function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
+/* mur au-dessus d'une porte du haut ou du bas, soudé aux deux blocs voisins */
+function linteau(x,y){
+  g.save();g.beginPath();g.rect(x*T-3,y*T-22,T+6,22);g.clip();
+  sprite(DONJON,40,x*T+T/2,y*T+26,{l:T+6});
+  bloc(x*T-3,y*T-22,T+6,3,'#3f2631');
+  g.restore();
+}
 function porte(x,y){
   const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
   const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
@@ -132,8 +139,7 @@ function porte(x,y){
       for(const b of [15,24,33])bloc(x*T+b,haut+3,3,T+21,'#7a4438');
       for(const h of [6,36]){bloc(x*T+3,haut+h,T-6,9,'#3f2631');bloc(x*T+6,haut+h+3,T-12,3,'#8b9bb4')}
     }else{ // le mur continue au-dessus de la porte tant qu'elle est là
-      sprite(DONJON,40,px,y*T+T-22);
-      bloc(x*T,y*T-22,T,3,'#3f2631');
+      linteau(x,y);
       sprite(DONJON,45,px,y*T+T);
     }
     if(r?.verrou){
@@ -143,7 +149,7 @@ function porte(x,y){
       g.restore();
     }
   };
-  if(!ferme&&(!r||r.type==='boss')){if(!ix)sprite(DONJON,33,px,y*T+T);if(r)icone('crane',cx,cy,20)}
+  if(!ferme&&(!r||r.type==='boss')){if(!ix){linteau(x,y);sprite(DONJON,33,px,y*T+T)}if(r)icone('crane',cx,cy,20)}
   if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
     bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
@@ -266,7 +272,8 @@ function mur(x,y){
     sprite(DONJON,40,px,pied-22,{alpha:voile});
     g.fillStyle='#fff2';g.fillRect(x*T,haut,T,3);
     g.fillStyle='#3f2631';
-    for(const [a,b,l,h] of lignes){g.fillRect(a,b,3,h);g.fillRect(a+l-3,b,3,h)}
+    // pas de trait du côté de la porte : le mur et le dessus de porte ne font qu'un
+    for(const [a,b,l,h] of lignes){if(dx!==-1)g.fillRect(a,b,3,h);if(dx!==1)g.fillRect(a+l-3,b,3,h)}
     g.fillRect(x*T,haut,T,3);g.fillRect(x*T,pied-3,T,3);
     g.restore();
     return;
