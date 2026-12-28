@@ -135,7 +135,9 @@ function libre(x,y,joueur,fantome){
       return true;
     }
     if(c===undefined)return joueur;
-    return c==='.'||fantome||coinLibre(x+a-cx,y+b-cy,cx,cy);
+    // les murs d'une porte sont pleins : pas de coin arrondi où se glisser
+    const contrePorte=c==='#'&&DIRS.some(([,,px,py])=>salle.sol[py][px]==='P'&&Math.abs(px-cx)+Math.abs(py-cy)===1);
+    return c==='.'||fantome||(!contrePorte&&coinLibre(x+a-cx,y+b-cy,cx,cy));
   });
 }
 /* arbres et eau ont les coins arrondis : (u,v) = position dans la case */
