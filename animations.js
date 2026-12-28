@@ -254,9 +254,9 @@ function mur(x,y){
     // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
     const lignes=[];
     for(let h=haut;h<pied;h+=4){
-      const i=(h-haut)/4, creux=n=>dy===-1?0:[16,10,6,4,2][n]||0; // pas d'arrondi contre la porte
-      const g1=dx===-1?0:creux(i); // seul le haut est arrondi
-      const d1=dx===1?0:creux(i);
+      const i=(h-haut)/4, j=Math.floor((pied-h-1)/4), creux=n=>[16,10,6,4,2][n]||0;
+      const g1=dx===-1?0:dx===1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
+      const d1=dx===1?0:dx===-1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
       lignes.push([x*T+g1,h,T-g1-d1,Math.min(4,pied-h)]);
     }
     g.save();g.beginPath();for(const l of lignes)g.rect(...l);g.clip();
