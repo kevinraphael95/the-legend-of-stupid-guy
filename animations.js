@@ -8,10 +8,12 @@ const DUREE_BANNIERE=3;
 const FX={
   banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){
+    this.photo=true; // photo sans aucune transparence
     const haut=dy<0?cimes():null; // on monte : ses cimes recouvrent la salle d'arrivée
     scene(false);
     const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
     image.getContext('2d').drawImage(g.canvas,0,0);
+    this.photo=false;
     this.glisse={dx,dy,image,haut,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
   },
   eclats(x,y,couleur,n=8,force=3){
@@ -142,12 +144,12 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, hauteur=T+12, haut=y?y*T-12:0, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=10;
+  const px=x*T+T/2, hauteur=T+12, haut=y*T-12, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=10;
   const arche=forme(px-20,pied-42,40,42,20,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
-  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);trou.rect(px-20,pied,40,4); // aucun trait sous le passage
+  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(forme(px-20,pied-42,40,48,20,0)); // arche et dessous d'un seul tenant
   g.clip(trou,'evenodd');
   contour(gauche,haut,large,hauteur-ep,20,0);contour(gauche,haut+ep,large,hauteur-ep,20,0);
   pierre(forme(gauche,haut,large,hauteur-ep,20,0),gauche,haut,large,hauteur,true); // épaisseur sombre
@@ -165,8 +167,8 @@ function facade(x,y,ferme,verrou){
 }
 /* blocs au-dessus et en dessous d'une porte de côté */
 function blocCote(x,y,dessous,voile){
-  const gx=x*T, haut=dessous?(y+1)*T-46:(y-1)*T+40; // y = case du bloc
-  const h=dessous?44:36, rh=dessous?24:0, rb=dessous?0:24;
+  const gx=x*T, haut=(y+1)*T-(dessous?46:52); // y = case du bloc
+  const h=dessous?30:36, rh=dessous?24:0, rb=dessous?0:24;
   g.save();g.globalAlpha=voile;
   contour(gx,haut+16,T,h,rh,rb);contour(gx,haut,T,h,rh,rb);
   pierre(forme(gx,haut+16,T,h,rh,rb),gx,haut,T,h+16,true);
@@ -206,7 +208,7 @@ function porte(x,y){
   };
   if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
   if(ferme)return ()=>{ // un roncier en trois touffes, bordé comme les arbres
-    const touffes=ix?[[0,-12],[0,16],[0,2]]:[[-13,0],[13,0],[0,5]];
+    const touffes=[[-13,0],[13,0],[0,5]];
     ombre(px,py+18,24);
     for(const [a,b] of touffes){
       const gx=px+a-15, gy=py+b-14;
@@ -294,6 +296,7 @@ function ambiance(){
 }
 /* l'obstacle reste transparent un instant, puis redevient opaque en douceur */
 function transparence(x,y,cache){
+  if(FX.photo||FX.glisse)return 1;
   const vus=salle.vus||={}, cle=x+','+y;
   if(cache)vus[cle]=FX.temps;
   const depuis=FX.temps-(vus[cle]??-9);
@@ -332,6 +335,9 @@ function mur(x,y){
   const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
   ombre(px,pied-6,bas?24:r%3===0?30:24);
   g.save();g.globalAlpha=voile;
+  if((x===0||x===W-1)&&bas){ // côtés : pierre ou buisson, le passage reste visible
+    arbre(teinte(decoupe(VILLE,64,32,16,16),FEUILLAGE[biome]),16,px,pied,x+y*.7);g.restore();return;
+  }
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
   arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[biome]),32,px,pied,x+y*.7,!bas&&x>0&&x<W-1&&r%3===0?4:3); // sous un passage : jamais le très grand
   g.restore();
@@ -434,7 +440,7 @@ function scene(avecHero=true){
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
     if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
-    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+(x===0||x===W-1?23:0),p])}
+    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+(x===0||x===W-1?6:-1),p])}
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
