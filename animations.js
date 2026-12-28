@@ -137,23 +137,22 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, haut=y?(y+1)*T-74:2, pied=haut+74, gauche=(x-1)*T, large=3*T;
-  const arche=forme(px-22,pied-46,44,46,22,0);
+  const px=x*T+T/2, haut=y*T, pied=haut+T, gauche=(x-1)*T, large=3*T, ep=12;
+  const arche=forme(px-17,pied-32,34,32,16,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
   const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);g.clip(trou,'evenodd');
-  contour(gauche,haut,large,74,22,0);
-  pierre(forme(gauche,haut,large,74,22,0),gauche,haut,large,74,true); // face verticale
-  pierre(forme(gauche,haut,large,28,22,0),gauche,haut,large,28,false); // dessus du mur
-  bloc(gauche,haut+28,large,2,'#3f2631');
+  contour(gauche,haut,large,T-ep,18,0);contour(gauche,haut+ep,large,T-ep,18,0);
+  pierre(forme(gauche,haut,large,T-ep,18,0),gauche,haut,large,T,true); // épaisseur sombre
+  pierre(forme(gauche,haut+ep,large,T-ep,18,0),gauche,haut,large,T,false); // façade claire
   g.restore();
-  g.fillStyle='#3f2631';g.fill(forme(px-25,pied-49,50,49,25,0),'evenodd');
+  g.fillStyle='#3f2631';g.fill(forme(px-20,pied-35,40,35,19,0),'evenodd');
   if(ferme){
-    g.save();g.clip(arche);bloc(px-22,pied-46,44,46,'#b97a57');
-    for(let i=-12;i<=8;i+=10)bloc(px+i,pied-46,2,46,'#8a5540');
+    g.save();g.clip(arche);bloc(px-17,pied-32,34,32,'#b97a57');
+    for(const i of [-8,4])bloc(px+i,pied-32,2,32,'#8a5540');
     g.restore();
-    if(verrou)cadenas(px,pied-24);
+    if(verrou)cadenas(px,pied-15);
   }else{ // passage : le sol se voit à travers l'arche
     g.save();g.clip(arche);g.drawImage(fond(),0,0);g.restore();
   }
@@ -161,7 +160,7 @@ function facade(x,y,ferme,verrou){
 }
 /* blocs au-dessus et en dessous d'une porte de côté */
 function blocCote(x,y,dessous,voile){
-  const gx=x*T, haut=dessous?(y+1)*T-58:(y-1)*T+28; // y = case du bloc
+  const gx=x*T, haut=dessous?(y+1)*T-46:(y-1)*T+40; // y = case du bloc
   const h=dessous?44:36, rh=dessous?24:0, rb=dessous?0:24;
   g.save();g.globalAlpha=voile;
   contour(gx,haut+16,T,h,rh,rb);contour(gx,haut,T,h,rh,rb);
@@ -195,9 +194,9 @@ function porte(x,y){
     if(!ferme&&r?.type==='boss')icone('crane',cx,cy,20);
   };
   if(verrou||(ferme&&enPierre(x,y)))return ()=>{ // porte de côté : en retrait entre les deux blocs
-    const haut=y*T-14, long=T; // dépasse sous les deux blocs
-    bloc(x*T+5,haut,T-10,long,'#3f2631');bloc(x*T+8,haut,T-16,long,'#b97a57');
-    for(const b of [18,28])bloc(x*T+b,haut,2,long,'#8a5540');
+    const haut=y*T-2;
+    bloc(x*T+5,haut,T-10,T+2,'#3f2631');bloc(x*T+8,haut,T-16,T+2,'#b97a57');
+    for(const b of [18,28])bloc(x*T+b,haut,2,T+2,'#8a5540');
     if(r?.verrou)cadenas(px,haut+16);
   };
   if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
