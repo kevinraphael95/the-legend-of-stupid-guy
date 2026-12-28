@@ -58,6 +58,12 @@ function remplir(r){
   const theme=THEMES[(etage-1)%3], objets=[];
   const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
   for(const [dx,dy,x,y] of DIRS)if(plan.has((r.x+dx)+','+(r.y+dy)))sol[y][x]='P';
+  let sortie; // salle du boss : la porte vers le niveau suivant, fermée tant qu'il vit
+  if(r.type==='boss'){
+    const libres=DIRS.filter(([dx,dy])=>!plan.has((r.x+dx)+','+(r.y+dy)));
+    const [,,sx,sy]=libres.find(([dx,dy])=>plan.has((r.x-dx)+','+(r.y-dy)))||libres[0];
+    sol[sy][sx]='P';sortie=[sx,sy];
+  }
   const libreIci=(x,y)=>sol[y][x]==='.'&&Math.abs(x-7)>1&&(y<4||y>7); // larges allées entre les passages
   if(r.type==='normale'||r.type==='boss'){
     for(let n=r.type==='boss'?0:2+hz(5);n>0;n--){
@@ -83,7 +89,7 @@ function remplir(r){
     [{ico:'🧪',prix:3,effet:h=>h.rouges++},{ico:'🗝️',prix:5,effet:h=>h.cles++},{ico:bonus.ico,prix:10,effet:bonus.effet,nom:bonus.nom}]
       .forEach((a,i)=>objets.push({type:'m',x:4+i*3,y:6,...a}));
   }
-  return {sol,objets,theme,donjon:theme==='donjon',type:r.type,net:false};
+  return {sol,objets,sortie,theme,donjon:theme==='donjon',type:r.type,net:false};
 }
 function charger(){
   const r=plan.get(pos.join());
@@ -102,7 +108,9 @@ function nouveau(){
   etat='jeu';INV.ouvert=false;FX.glisse=null;etage=0;descendre();heros.x=3;heros.y=5;
 }
 function changer(dx,dy){
-  if(!plan.has((pos[0]+dx)+','+(pos[1]+dy)))return descendre(); // le passage ouvert par le boss
+  if(!plan.has((pos[0]+dx)+','+(pos[1]+dy))){ // la sortie de la salle du boss
+    FX.banniere=DUREE_BANNIERE;return descendre();
+  }
   FX.glisser(dx,dy); // photo de l'ancienne salle avant de la quitter
   pos=[pos[0]+dx,pos[1]+dy];
   if(dx)heros.x=dx>0?1:W-2;else heros.y=dy>0?1:H-2; // devant la porte, pas dedans
@@ -186,10 +194,8 @@ function recompense(){
   salle.net=true;
   if(salle.type==='boss'){
     salle.sol[5][7]='.';
-    // un passage s'ouvre vers le niveau suivant, de préférence en face de l'entrée
-    const libres=DIRS.filter(([dx,dy])=>!plan.has((pos[0]+dx)+','+(pos[1]+dy)));
-    const [,,sx,sy]=libres.find(([dx,dy])=>plan.has((pos[0]-dx)+','+(pos[1]-dy)))||libres[0];
-    salle.sol[sy][sx]='P';SON.porte();FX.eclats(sx,sy,'#ffc93c',30);
+    // la porte de sortie s'ouvre
+    const [sx,sy]=salle.sortie;SON.porte();FX.eclats(sx,sy,'#ffc93c',30);
     salle.objets.push({type:'a',x:10,y:6,bonus:parmi(AMELIOS)},{type:'o',x:4,y:6},{type:'o',x:5,y:7});
   }else if(salle.type==='normale'){
     const n=Math.random(), type=n<.15?'k':n<.3?'h':n<.65?'o':null;
@@ -218,6 +224,7 @@ function maj(dt){
   h.marche=false;
   if(MENU.ouvert||INV.ouvert||FX.glisse)return;
   if(etat!=='jeu'){if((fin-=dt)<=0)nouveau();return}
+  if(FX.banniere>0)return; // on laisse l'écran de niveau s'afficher
   // première rencontre avec un boss : il se présente
   const chef=salle.objets.find(o=>o.type==='B'&&!o.marchand&&!o.presente);
   if(chef){chef.presente=true;CINEMA.defi(chef.sprite);return}
