@@ -109,13 +109,56 @@ function fond(){
 
 /* passage : sentier dans la forêt, barré par des ronces (combat) ou un rocher (clé) */
 function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
-/* mur au-dessus d'une porte du haut ou du bas, soudé aux deux blocs voisins */
-function linteau(x,y){
-  g.save();g.beginPath();g.rect(x*T-3,y*T-22,T+6,22);g.clip();
-  sprite(DONJON,40,x*T+T/2,y*T+26,{l:T+6});
-  bloc(x*T-3,y*T-22,T+6,3,'#3f2631');
+/* portes en pierre : toujours dans le donjon, sinon devant le boss, le trésor et le marchand */
+const enPierre=(x,y)=>salle.donjon||['boss','tresor','boutique',undefined].includes(derriere(x,y)?.type);
+const porteHautBas=(x,y)=>salle.sol[y]?.[x]==='P'&&x>0&&x<W-1&&enPierre(x,y);
+
+/* porte du haut ou du bas : un seul bâtiment de 3 cases, coins arrondis, entrée en arche */
+function facade(x,y,ferme,verrou){
+  const px=x*T+T/2, pied=(y+1)*T, haut=y?pied-T-22:2; // tout en haut, on reste dans l'écran
+  const gauche=(x-1)*T, large=3*T, dessus=14, arche=pied-42;
+  const creux=n=>[16,10,6,4,2][n]||0, voute=n=>[12,7,4,2][n]||0;
+  const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
+  g.save();g.globalAlpha=transparence(x,y,cache);
+  g.beginPath(); // le contour en escalier, moins le trou de l'arche
+  for(let h=haut;h<pied;h+=4){
+    const c=creux((h-haut)/4), hl=Math.min(4,pied-h);
+    if(h<arche){g.rect(gauche+c,h,large-2*c,hl);continue}
+    const v=voute((h-arche)/4);
+    g.rect(gauche+c,h,px-18+v-gauche-c,hl);
+    g.rect(px+18-v,h,gauche+large-c-(px+18-v),hl);
+  }
+  g.clip();
+  const tuile=tuileSeule(DONJON,40);
+  for(let j=0;j<2;j++)for(let i=0;i<3;i++)g.drawImage(tuile,1,1,16,16,gauche+i*T,pied-T*(j+1),T,T);
+  bloc(gauche,haut+dessus,large,pied-haut-dessus,'#0008'); // façade dans l'ombre
+  bloc(gauche,haut+dessus,large,3,'#fff2');
   g.restore();
+
+  // contour sombre du bâtiment et de l'arche
+  g.fillStyle='#3f2631';
+  for(let h=haut;h<pied;h+=4){
+    const c=creux((h-haut)/4), hl=Math.min(4,pied-h);
+    g.fillRect(gauche+c,h,3,hl);g.fillRect(gauche+large-c-3,h,3,hl);
+    if(h>=arche){const v=voute((h-arche)/4);g.fillRect(px-21+v,h,3,hl);g.fillRect(px+18-v,h,3,hl)}
+  }
+  g.fillRect(gauche+16,haut,large-32,3);g.fillRect(px-9,arche-3,18,3);
+  g.fillRect(gauche,pied-3,px-18-gauche,3);g.fillRect(px+18,pied-3,gauche+large-px-18,3);
+
+  if(!ferme)return;
+  for(let h=arche;h<pied;h+=4){ // battant en bois, à la forme de l'arche
+    const v=voute((h-arche)/4);
+    bloc(px-18+v,h,36-2*v,Math.min(4,pied-h),'#a9643f');
+  }
+  for(const b of [-8,6])bloc(px+b,arche+4,3,pied-arche-4,'#7a4438');
+  bloc(px-18,pied-14,36,6,'#3f2631');bloc(px-18,pied-12,36,2,'#8b9bb4');
+  if(verrou)cadenas(px,pied-24);
 }
+function cadenas(px,py){
+  bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
+  bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
+}
+
 function porte(x,y){
   const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
   const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
@@ -132,24 +175,17 @@ function porte(x,y){
     bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
   }
   const ferme=!nettoyee()||!heros.armes.length, verrou=!ferme&&r?.verrou;
-  if(verrou||(ferme&&(pierre||!r||['boss','tresor','boutique'].includes(r.type))))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
-    if(ix){ // côtés : porte vue de profil, dans l'épaisseur du mur
-      const haut=y*T-21; // aussi large que les murs, le bas passe derrière celui du dessous
-      bloc(x*T+3,haut,T-6,T+27,'#3f2631');bloc(x*T+6,haut+3,T-12,T+21,'#a9643f');
-      for(const b of [15,24,33])bloc(x*T+b,haut+3,3,T+21,'#7a4438');
-      for(const h of [6,36]){bloc(x*T+3,haut+h,T-6,9,'#3f2631');bloc(x*T+6,haut+h+3,T-12,3,'#8b9bb4')}
-    }else{ // le mur continue au-dessus de la porte tant qu'elle est là
-      linteau(x,y);
-      sprite(DONJON,45,px,y*T+T);
-    }
-    if(r?.verrou){
-      g.save();if(ix)g.translate(0,-11); // sur les côtés, cadenas au-dessus du mur
-      bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
-      bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
-      g.restore();
-    }
+  if(!ix&&enPierre(x,y))return ()=>{
+    facade(x,y,ferme||!!verrou,r?.verrou);
+    if(!ferme&&r?.type==='boss')icone('crane',cx,cy,20);
   };
-  if(!ferme&&(!r||r.type==='boss')){if(!ix){linteau(x,y);sprite(DONJON,33,px,y*T+T)}if(r)icone('crane',cx,cy,20)}
+  if(verrou||(ferme&&enPierre(x,y)))return ()=>{ // porte de côté : en retrait entre les deux blocs
+    const haut=y*T, long=T-16;
+    bloc(x*T+9,haut,T-18,long,'#3f2631');bloc(x*T+12,haut,T-24,long,'#b97a57');
+    for(const b of [20,28])bloc(x*T+b,haut,2,long,'#8a5540');
+    if(r?.verrou)cadenas(px,haut+11);
+  };
+  if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
   if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
     bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
@@ -244,7 +280,9 @@ function mur(x,y){
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
   const cache=[heros,...salle.objets,...ARSENAL.bombes,...ARSENAL.fleches.filter(f=>passeDerriere(f,x,y)),...salle.boules].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<.8&&y-o.y<portee);
   const voile=transparence(x,y,cache);
-  if(donjon){ // bloc en relief : façade sombre + dessus surélevé
+  if(porteHautBas(x-1,y)||porteHautBas(x+1,y))return; // dessiné avec la façade
+  const cote=[[0,1],[0,-1]].find(([dx,dy])=>salle.sol[y+dy]?.[x+dx]==='P'&&enPierre(x+dx,y+dy));
+  if(donjon&&!cote){ // bloc en relief : façade sombre + dessus surélevé
     const alpha=voile;
     sprite(DONJON,40,px,pied,{alpha});
     g.globalAlpha=alpha;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
@@ -252,18 +290,15 @@ function mur(x,y){
     g.fillStyle='#fff2';g.fillRect(x*T,pied-T-22,T,3);
     return;
   }
-  // murs de pierre autour des portes du boss, du trésor et du marchand
-  const cote=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>
-    salle.sol[y+dy]?.[x+dx]==='P'&&['boss','tresor','boutique',undefined].includes(derriere(x+dx,y+dy)?.type));
+  // murs de pierre arrondis au-dessus et en dessous des portes de côté
   if(cote){
-    const [dx,dy]=cote, haut=pied-T-22;
+    const [,dy]=cote, haut=pied-T-22;
     // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
     const lignes=[];
     for(let h=haut;h<pied;h+=4){
       const i=(h-haut)/4, j=Math.floor((pied-h-1)/4), creux=n=>[16,10,6,4,2][n]||0;
-      const g1=dx===-1?0:dx===1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
-      const d1=dx===1?0:dx===-1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
-      lignes.push([x*T+g1,h,T-g1-d1,Math.min(4,pied-h)]);
+      const c=creux(dy===1?i:j);
+      lignes.push([x*T+c,h,T-2*c,Math.min(4,pied-h)]);
     }
     g.save();g.beginPath();for(const l of lignes)g.rect(...l);g.clip();
     g.globalAlpha=voile;
@@ -272,8 +307,7 @@ function mur(x,y){
     sprite(DONJON,40,px,pied-22,{alpha:voile});
     g.fillStyle='#fff2';g.fillRect(x*T,haut,T,3);
     g.fillStyle='#3f2631';
-    // pas de trait du côté de la porte : le mur et le dessus de porte ne font qu'un
-    for(const [a,b,l,h] of lignes){if(dx!==-1)g.fillRect(a,b,3,h);if(dx!==1)g.fillRect(a+l-3,b,3,h)}
+    for(const [a,b,l,h] of lignes){g.fillRect(a,b,3,h);g.fillRect(a+l-3,b,3,h)}
     g.fillRect(x*T,haut,T,3);g.fillRect(x*T,pied-3,T,3);
     g.restore();
     return;
