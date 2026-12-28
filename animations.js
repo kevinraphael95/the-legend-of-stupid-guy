@@ -180,10 +180,10 @@ function porte(x,y){
     if(!ferme&&r?.type==='boss')icone('crane',cx,cy,20);
   };
   if(verrou||(ferme&&enPierre(x,y)))return ()=>{ // porte de côté : en retrait entre les deux blocs
-    const haut=y*T, long=T-16;
-    bloc(x*T+9,haut,T-18,long,'#3f2631');bloc(x*T+12,haut,T-24,long,'#b97a57');
+    const haut=y*T-22, long=T+6; // démarre au pied du dessus du bloc, finit sous celui du bas
+    bloc(x*T+7,haut,T-14,long,'#3f2631');bloc(x*T+10,haut,T-20,long,'#b97a57');
     for(const b of [20,28])bloc(x*T+b,haut,2,long,'#8a5540');
-    if(r?.verrou)cadenas(px,haut+11);
+    if(r?.verrou)cadenas(px,haut+24);
   };
   if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
   if(ferme)for(let i=0;i<26;i++){
@@ -273,6 +273,32 @@ function passeDerriere(f,x,y){
   }
   return true;
 }
+/* bloc sous une porte de côté : bas arrondi, façade épaisse qui suit la courbe */
+function blocBas(x,y,voile){
+  const gauche=x*T, pied=(y+1)*T, haut=pied-T-22, ep=18;
+  const creux=n=>[16,11,8,5,3,2,1][n]||0;
+  const retrait=(h,bas)=>creux(Math.floor((bas-h-1)/4));
+  const forme=bas=>{
+    g.beginPath();
+    for(let h=haut;h<bas;h+=2){const c=retrait(h,bas);g.rect(gauche+c,h,T-2*c,Math.min(2,bas-h))}
+    g.clip();
+  };
+  const tuile=tuileSeule(DONJON,40);
+  const pierres=()=>{for(const h of [pied-T,pied-T-22])g.drawImage(tuile,1,1,16,16,gauche,h,T,T)};
+  g.save();g.globalAlpha=voile;
+  forme(pied);pierres();bloc(gauche,haut,T,pied-haut,'#0009'); // façade
+  g.save();forme(pied-ep);pierres();g.restore(); // dessus, même courbe remontée
+  g.fillStyle='#3f2631';
+  for(let h=haut;h<pied;h+=2){
+    const c=retrait(h,pied);g.fillRect(gauche+c,h,3,2);g.fillRect(gauche+T-c-3,h,3,2);
+  }
+  g.fillRect(gauche,haut,T,3);g.fillRect(gauche+16,pied-3,T-32,3);
+  const arete=i=>{const bord=Math.min(i,T-2-i);let n=0;while(creux(n)>bord)n++;return pied-ep-n*4-2};
+  for(let i=4,avant=arete(2);i<T-4;i+=2){ // arête continue entre le dessus et la façade
+    const h=arete(i);g.fillRect(gauche+i,Math.min(h,avant),2,Math.abs(h-avant)+3);avant=h;
+  }
+  g.restore();
+}
 function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
@@ -291,6 +317,7 @@ function mur(x,y){
     return;
   }
   // murs de pierre arrondis au-dessus et en dessous des portes de côté
+  if(cote&&cote[1]<0)return blocBas(x,y,voile);
   if(cote){
     const [,dy]=cote, haut=pied-T-22;
     // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
@@ -312,7 +339,7 @@ function mur(x,y){
     g.restore();
     return;
   }
-  const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
+  const r=hasard(x,y), bas=[1,2,3].some(n=>salle.sol[y-n]?.[x]==='P'); // sous un passage : arbre bas
   ombre(px,pied-6,bas?18:r%3===0?30:24);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
@@ -416,7 +443,10 @@ function scene(avecHero=true){
   // tout ce qui est debout est trié du fond vers l'avant
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
-    if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
+    if(c==='#'){
+      const sousPorte=l[x]==='#'&&salle.sol[y-1]?.[x]==='P'&&(x===0||x===W-1);
+      debout.push([(y+1)*T+(sousPorte?T+1:0),()=>mur(x,y)]);
+    }
     if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+23,p])}
   }));
   for(const o of salle.objets){
