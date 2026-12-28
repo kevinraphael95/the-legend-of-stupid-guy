@@ -144,8 +144,8 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, pied=(y+1)*T, haut=y?y*T-18:0, hauteur=pied-haut, gauche=(x-1)*T, large=3*T;
-  const ep=y?18:14, ha=y?42:32; // épaisseur du dessus, hauteur de l'arche
+  const px=x*T+T/2, pied=(y+1)*T, haut=y*T, hauteur=pied-haut, gauche=(x-1)*T, large=3*T;
+  const ep=14, ha=32; // épaisseur du dessus, hauteur de l'arche
   const arche=forme(px-20,pied-ha,40,ha,20,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
