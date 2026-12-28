@@ -114,7 +114,7 @@ function derriere(x,y){
 }
 function libre(x,y,joueur,fantome){
   // boîte un peu plus petite que la case
-  return [[.15,.3],[.85,.3],[.15,.9],[.85,.9]].every(([a,b])=>{
+  return [[.22,.45],[.78,.45],[.22,.9],[.78,.9]].every(([a,b])=>{
     const cx=Math.floor(x+a), cy=Math.floor(y+b), c=salle.sol[cy]?.[cx];
     if(c==='P'){
       const r=derriere(cx,cy);
@@ -140,8 +140,17 @@ function bouger(e,dx,dy){
   // coffres solides (sauf pour un fantôme en train de traverser)
   const coffre=(x,y)=>!e.fantome&&salle.objets.some(o=>o.type==='C'&&Math.abs(o.x-x)<.7&&Math.abs(o.y-y)<.55);
   const passe=(x,y)=>libre(x,y,e===heros,e.fantome)&&(!coffre(x,y)||coffre(e.x,e.y));
-  if(passe(e.x+dx,e.y))e.x+=dx;
-  if(passe(e.x,e.y+dy))e.y+=dy;
+  const bx=passe(e.x+dx,e.y); if(bx)e.x+=dx;
+  const by=passe(e.x,e.y+dy); if(by)e.y+=dy;
+  // bloqué par un coin en allant tout droit : on glisse sur le côté pour le contourner
+  if(dx&&!dy&&!bx)for(const d of [.1,-.1,.2,-.2,.3,-.3,.4,-.4,.5,-.5]){
+    const pas=Math.sign(d)*Math.min(Math.abs(dx),Math.abs(d));
+    if(passe(e.x+dx,e.y+d)&&passe(e.x,e.y+pas)){e.y+=pas;break}
+  }
+  if(dy&&!dx&&!by)for(const d of [.1,-.1,.2,-.2,.3,-.3,.4,-.4,.5,-.5]){
+    const pas=Math.sign(d)*Math.min(Math.abs(dy),Math.abs(d));
+    if(passe(e.x+d,e.y+dy)&&passe(e.x+pas,e.y)){e.x+=pas;break}
+  }
 }
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
