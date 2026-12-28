@@ -127,18 +127,20 @@ function porte(x,y){
   const ferme=!nettoyee()||!heros.armes.length, verrou=!ferme&&r?.verrou;
   if(verrou||(ferme&&(pierre||!r||['boss','tresor','boutique'].includes(r.type))))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
     if(ix){ // côtés : porte vue de profil, dans l'épaisseur du mur
-      const haut=y*T-21;
-      bloc(px-12,haut,24,T+21,'#3f2631');bloc(px-9,haut+3,18,T+15,'#a9643f');
-      bloc(px-3,haut+3,3,T+15,'#7a4438');bloc(px+6,haut+3,3,T+15,'#7a4438');
-      for(const h of [9,48]){bloc(px-12,haut+h,24,9,'#3f2631');bloc(px-9,haut+h+3,18,3,'#8b9bb4')}
+      const haut=y*T-21; // aussi large que les murs, le bas passe derrière celui du dessous
+      bloc(x*T+3,haut,T-6,T+27,'#3f2631');bloc(x*T+6,haut+3,T-12,T+21,'#a9643f');
+      for(const b of [15,24,33])bloc(x*T+b,haut+3,3,T+21,'#7a4438');
+      for(const h of [6,36]){bloc(x*T+3,haut+h,T-6,9,'#3f2631');bloc(x*T+6,haut+h+3,T-12,3,'#8b9bb4')}
     }else{ // le mur continue au-dessus de la porte tant qu'elle est là
       sprite(DONJON,40,px,y*T+T-22);
       bloc(x*T,y*T-22,T,3,'#3f2631');
       sprite(DONJON,45,px,y*T+T);
     }
     if(r?.verrou){
+      g.save();if(ix)g.translate(0,-11); // sur les côtés, cadenas au-dessus du mur
       bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
       bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
+      g.restore();
     }
   };
   if(!ferme&&(!r||r.type==='boss')){if(!ix)sprite(DONJON,33,px,y*T+T);if(r)icone('crane',cx,cy,20)}
@@ -248,12 +250,11 @@ function mur(x,y){
   const cote=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>
     salle.sol[y+dy]?.[x+dx]==='P'&&['boss','tresor','boutique',undefined].includes(derriere(x+dx,y+dy)?.type));
   if(cote){
-    const [dx,dy]=cote, sousPorte=salle.sol[y-1]?.[x]==='P'; // celui du dessous reste bas
-    const haut=sousPorte?pied-T:pied-T-22;
+    const [dx,dy]=cote, haut=pied-T-22;
     // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
     const lignes=[];
     for(let h=haut;h<pied;h+=4){
-      const i=(h-haut)/4, creux=n=>[16,10,6,4,2][n]||0;
+      const i=(h-haut)/4, creux=n=>dy===-1?0:[16,10,6,4,2][n]||0; // pas d'arrondi contre la porte
       const g1=dx===-1?0:creux(i); // seul le haut est arrondi
       const d1=dx===1?0:creux(i);
       lignes.push([x*T+g1,h,T-g1-d1,Math.min(4,pied-h)]);
@@ -261,11 +262,9 @@ function mur(x,y){
     g.save();g.beginPath();for(const l of lignes)g.rect(...l);g.clip();
     g.globalAlpha=voile;
     sprite(DONJON,40,px,pied,{alpha:voile});
-    if(!sousPorte){
-      g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);
-      sprite(DONJON,40,px,pied-22,{alpha:voile});
-      g.fillStyle='#fff2';g.fillRect(x*T,haut,T,3);
-    }
+    g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);
+    sprite(DONJON,40,px,pied-22,{alpha:voile});
+    g.fillStyle='#fff2';g.fillRect(x*T,haut,T,3);
     g.fillStyle='#3f2631';
     for(const [a,b,l,h] of lignes){g.fillRect(a,b,3,h);g.fillRect(a+l-3,b,3,h)}
     g.fillRect(x*T,haut,T,3);g.fillRect(x*T,pied-3,T,3);
