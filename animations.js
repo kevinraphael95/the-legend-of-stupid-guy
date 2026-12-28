@@ -4,8 +4,9 @@ VILLE.src='assets/tilemap_town_packed.png';
 DONJON.src='assets/tilemap_dungeon_packed.png';
 const ENNEMIS=[108,121,122,120]; // gelée, fantôme, araignée, chauve-souris
 
+const DUREE_BANNIERE=3;
 const FX={
-  temps:0, secousse:0, fondu:0, parts:[], glisse:null,
+  banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){
     scene(false);
     const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
@@ -20,6 +21,7 @@ const FX={
   },
   maj(dt){
     this.temps+=dt;
+    this.banniere=Math.max(0,this.banniere-dt);
     if(this.glisse&&(this.glisse.p+=dt/.6)>=1)this.glisse=null;
     this.secousse=Math.max(0,this.secousse-dt);this.fondu=Math.max(0,this.fondu-dt*3);
     for(const p of this.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z=Math.max(0,p.z+p.vz*dt);p.vz-=9*dt;p.vie-=dt}
@@ -118,12 +120,12 @@ function porte(x,y){
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
   if(r?.type==='boss')icone('crane',cx,cy,20);
   if(r?.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');icone('piece',cx,cy-3,9)}
-  if(!r||r.type==='tresor')for(let i=0;i<5;i++){
+  if((!r&&nettoyee())||r?.type==='tresor')for(let i=0;i<5;i++){
     g.globalAlpha=.5+Math.sin(FX.temps*4+i*2)*.5;
     bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
   }
   const ferme=!nettoyee()||!heros.armes.length, verrou=!ferme&&r?.verrou;
-  if(verrou||(ferme&&(pierre||['boss','tresor','boutique'].includes(r?.type))))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
+  if(verrou||(ferme&&(pierre||!r||['boss','tresor','boutique'].includes(r.type))))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
     if(ix){ // côtés : porte vue de profil, dans l'épaisseur du mur
       const haut=y*T-21;
       bloc(px-12,haut,24,T+21,'#3f2631');bloc(px-9,haut+3,18,T+15,'#a9643f');
@@ -135,7 +137,7 @@ function porte(x,y){
       bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
     }
   };
-  if(!ferme&&r?.type==='boss'){if(!ix)sprite(DONJON,33,px,y*T+T);icone('crane',cx,cy,20)}
+  if(!ferme&&(!r||r.type==='boss')){if(!ix)sprite(DONJON,33,px,y*T+T);if(r)icone('crane',cx,cy,20)}
   if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
     bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
@@ -240,7 +242,7 @@ function mur(x,y){
   }
   // murs de pierre autour des portes du boss, du trésor et du marchand
   const cote=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>
-    salle.sol[y+dy]?.[x+dx]==='P'&&['boss','tresor','boutique'].includes(derriere(x+dx,y+dy)?.type));
+    salle.sol[y+dy]?.[x+dx]==='P'&&['boss','tresor','boutique',undefined].includes(derriere(x+dx,y+dy)?.type));
   if(cote){
     const [dx,dy]=cote, sousPorte=salle.sol[y-1]?.[x]==='P'; // celui du dessous reste bas
     const haut=sousPorte?pied-T:pied-T-22;
@@ -449,10 +451,22 @@ function dessiner(){
   ARSENAL.hud();
   if(INV.ouvert)INV.dessiner();
   if(etat!=='jeu')ecranMort();
+  if(FX.banniere>0)ecranNiveau();
 }
 
 /* à la Dark Souls : le noir tombe, le texte rouge apparaît et grossit lentement */
 const DUREE_MORT=5;
+/* entre deux niveaux : « Niveau terminé », puis le suivant, sur fond noir qui se lève */
+function ecranNiveau(){
+  const t=DUREE_BANNIERE-FX.banniere;
+  g.save();
+  g.globalAlpha=Math.min(1,FX.banniere/.5);
+  g.fillStyle='#08120e';g.fillRect(0,0,W*T,H*T);
+  g.fillStyle='#c9a45c';g.fillRect(180,212,360,3);g.fillRect(180,312,360,3);
+  g.font='bold 40px Georgia,serif';g.fillStyle='#e9d9ae';
+  g.fillText(t<1.6?'Niveau '+(etage-1)+' terminé':'Niveau '+etage,W*T/2,264,600);
+  g.restore();
+}
 function ecranMort(){
   const t=DUREE_MORT-fin, doux=(debut,duree)=>Math.max(0,Math.min(1,(t-debut)/duree));
   g.save();
