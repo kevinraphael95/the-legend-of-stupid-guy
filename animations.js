@@ -418,7 +418,7 @@ function scene(avecHero=true){
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
     if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
-    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+23,p])}
+    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+(x===0||x===W-1?23:0),p])}
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
