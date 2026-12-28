@@ -183,7 +183,63 @@ function eau(){
   return salle.eau=c;
 }
 
-const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
+const FEUILLAGE={foret:'none',lac:'hue-rotate(22deg)'};
+/* sapins en pixels : étages de branches, lumière venant d'en haut à gauche (3 variantes) */
+const SAPINS=[];
+function sapin(v){
+  if(SAPINS[v])return SAPINS[v];
+  const c=document.createElement('canvas');c.width=18;c.height=34;
+  const k=c.getContext('2d'), et=6+v%2;
+  const point=(x,y,col)=>{k.fillStyle=col;k.fillRect(x+1,y+1,1,1)};
+  const feuille=(x,y)=>{
+    if(y<0||y>27)return false;
+    const l=Math.min(8,2+y*.18+((y+v)%et)*.42-(hasard(y+v*9,x<8?3:4)%3===0?.7:0));
+    return Math.abs(x-7.5)<l;
+  };
+  for(let y=26;y<32;y++){point(6,y,'#2a1a1f');point(7,y,'#8a5a3c');point(8,y,'#5c3a2e');point(9,y,'#2a1a1f')}
+  for(let y=0;y<28;y++)for(let x=0;x<16;x++){
+    if(!feuille(x,y))continue;
+    const bas=(y+v)%et, h=hasard(x+v*31,y*7);
+    let n=2.4-(x-7.5)*.22-bas*.3+(h%5===0?1:h%7===0?-1:0);
+    if(bas>=et-1)n=.6;
+    const bord=!feuille(x-1,y)||!feuille(x+1,y)||!feuille(x,y-1)||!feuille(x,y+1);
+    point(x,y,bord?'#132a2b':['#1c3d34','#27563a','#39743f','#5a9645','#8dbb55'][Math.max(0,Math.min(4,Math.round(n)))]);
+  }
+  return SAPINS[v]=c;
+}
+/* ombres portées (vers la droite) et sous-bois, préparés une fois par salle */
+function sousBois(){
+  if(salle.bois)return salle.bois;
+  const calque=()=>{const c=document.createElement('canvas');c.width=W*T;c.height=H*T;return c};
+  const ombres=calque(), herbes=calque(), o=ombres.getContext('2d'), h=herbes.getContext('2d');
+  o.fillStyle='#0b2430';
+  salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
+    if(c!=='#')return;
+    const cx=x*T+T*.85, cy=(y+1)*T-8;
+    for(let j=-20;j<20;j+=4)for(let i=-40;i<44;i+=4){
+      const d=(i/42)**2+(j/19)**2;
+      if(d<.75||(d<1&&(i+j)/4%2===0))o.fillRect(cx+i,cy+j,4,4); // bord tramé
+    }
+    for(let i=0;i<9;i++){ // touffes au pied
+      const r=hasard(x*13+i,y*17+i), bx=x*T+(r%12)*4, by=(y+1)*T-12+((r>>5)%4)*4;
+      h.fillStyle=['#27563a','#39743f','#5a9645'][r%3];
+      h.fillRect(bx,by,4,8);h.fillRect(bx+4,by+4,4,4);
+    }
+  }));
+  return salle.bois={ombres,herbes};
+}
+/* bords assombris et rais de soleil */
+function ambiance(){
+  const L=W*T, Ht=H*T;
+  const d=g.createRadialGradient(L/2,Ht/2,Ht*.35,L/2,Ht/2,L*.65);
+  d.addColorStop(0,'rgba(5,25,30,0)');d.addColorStop(1,'rgba(5,25,30,.42)');
+  g.fillStyle=d;g.fillRect(0,0,L,Ht);
+  for(let i=0;i<3;i++){
+    const x=90+i*230+Math.sin(FX.temps*.3+i*2)*25;
+    g.fillStyle=`rgba(255,236,160,${.055+.025*Math.sin(FX.temps*.7+i)})`;
+    g.beginPath();g.moveTo(x,0);g.lineTo(x+60,0);g.lineTo(x-110,Ht);g.lineTo(x-210,Ht);g.fill();
+  }
+}
 /* l'obstacle reste transparent un instant, puis redevient opaque en douceur */
 function transparence(x,y,cache){
   const vus=salle.vus||={}, cle=x+','+y;
@@ -218,10 +274,9 @@ function mur(x,y){
     return;
   }
   const r=hasard(x,y);
-  ombre(px+5,pied-7,23);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
+  arbre(sapin(r%3),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
@@ -293,7 +348,7 @@ function lumiere(donjon){
     d.addColorStop(0,'rgba(10,30,40,.2)');d.addColorStop(1,'rgba(10,30,40,0)');
     g.fillStyle=d;g.fillRect(0,0,L,Ht);
   }
-  g.fillStyle='rgba(255,220,130,.07)';g.fillRect(0,0,L,Ht);
+  ambiance();
   g.fillStyle='#ffd45e'; // feuilles au vent
   for(let i=0;i<14;i++){
     g.fillRect((i*137+FX.temps*(18+i%5*6))%L,(i*89+FX.temps*12+Math.sin(FX.temps*2+i)*18)%Ht,5,3);
@@ -315,6 +370,12 @@ function scene(avecHero=true){
     for(let i=0;i<8;i++){g.moveTo(x,y);g.lineTo(x+Math.cos(i*.785)*28,y+Math.sin(i*.785)*19)}
     for(const r of [10,19,27])for(let i=0;i<=8;i++)g[i?'lineTo':'moveTo'](x+Math.cos(i*.785)*r,y+Math.sin(i*.785)*r*.68);
     g.stroke();
+  }
+  if(!donjon){
+    const b=sousBois();
+    g.globalAlpha=.34;g.drawImage(b.ombres,0,0);g.globalAlpha=1;g.drawImage(b.herbes,0,0);
+  }else{ // ombre au pied des murs
+    g.fillStyle='#0006';g.fillRect(T,T,(W-2)*T,14);g.fillRect(T,T+14,14,(H-2)*T-14);
   }
   dessinerZones();
 
