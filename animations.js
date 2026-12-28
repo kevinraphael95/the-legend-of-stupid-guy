@@ -144,22 +144,23 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, hauteur=T+12, haut=y*T-12, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=10;
-  const arche=forme(px-20,pied-42,40,42,20,0);
+  const px=x*T+T/2, pied=(y+1)*T, haut=y?y*T-18:0, hauteur=pied-haut, gauche=(x-1)*T, large=3*T;
+  const ep=y?18:14, ha=y?42:32; // épaisseur du dessus, hauteur de l'arche
+  const arche=forme(px-20,pied-ha,40,ha,20,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
-  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(forme(px-20,pied-42,40,48,20,0)); // arche et dessous d'un seul tenant
+  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(forme(px-20,pied-ha,40,ha+6,20,0)); // arche et dessous d'un seul tenant
   g.clip(trou,'evenodd');
   contour(gauche,haut,large,hauteur-ep,20,0);contour(gauche,haut+ep,large,hauteur-ep,20,0);
   pierre(forme(gauche,haut,large,hauteur-ep,20,0),gauche,haut,large,hauteur,true); // épaisseur sombre
   pierre(forme(gauche,haut+ep,large,hauteur-ep,20,0),gauche,haut,large,hauteur,false); // façade claire
   g.restore();
-  const cadre=forme(px-23,pied-45,46,45,23,0);cadre.addPath(arche); // l'anneau seul, l'intérieur reste vide
+  const cadre=forme(px-23,pied-ha-4,46,ha+4,23,0);cadre.addPath(arche); // l'anneau seul, l'intérieur reste vide
   g.fillStyle='#3f2631';g.fill(cadre,'evenodd');
   if(ferme){
-    g.save();g.clip(arche);bloc(px-20,pied-42,40,42,'#b97a57');
-    for(const i of [-9,7])bloc(px+i,pied-42,2,42,'#8a5540');
+    g.save();g.clip(arche);bloc(px-20,pied-ha,40,ha,'#b97a57');
+    for(const i of [-9,7])bloc(px+i,pied-ha,2,ha,'#8a5540');
     g.restore();
     if(verrou)cadenas(px,pied-20);
   }
