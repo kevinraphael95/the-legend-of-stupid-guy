@@ -8,10 +8,11 @@ const DUREE_BANNIERE=3;
 const FX={
   banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){
+    const haut=dy<0?cimes():null; // on monte : ses cimes recouvrent la salle d'arrivée
     scene(false);
     const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
     image.getContext('2d').drawImage(g.canvas,0,0);
-    this.glisse={dx,dy,image,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
+    this.glisse={dx,dy,image,haut,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
   },
   eclats(x,y,couleur,n=8,force=3){
     for(let i=0;i<n;i++){
@@ -29,7 +30,11 @@ const FX={
   }
 };
 
-const hasard=(x,y)=>((x*374761+y*668265)^(x*y*1274))>>>0;
+const hasard=(x,y)=>{
+  let h=Math.imul(x,374761393)+Math.imul(y,668265263);
+  h=Math.imul(h^(h>>>13),1274126177);
+  return (h^(h>>>16))>>>0;
+};
 
 /* Icônes en pixels, avec le même contour sombre que les tuiles Kenney (aucun emoji) */
 const DESSINS={
@@ -137,24 +142,24 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, hauteur=T, haut=y*T, pied=haut+T, gauche=(x-1)*T, large=3*T, ep=10;
-  const arche=forme(px-15,pied-28,30,28,14,0);
+  const px=x*T+T/2, hauteur=T+12, haut=y?y*T-12:0, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=10;
+  const arche=forme(px-20,pied-42,40,42,20,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
-  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);trou.rect(px-15,pied,30,4); // aucun trait sous le passage
+  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);trou.rect(px-20,pied,40,4); // aucun trait sous le passage
   g.clip(trou,'evenodd');
   contour(gauche,haut,large,hauteur-ep,20,0);contour(gauche,haut+ep,large,hauteur-ep,20,0);
   pierre(forme(gauche,haut,large,hauteur-ep,20,0),gauche,haut,large,hauteur,true); // épaisseur sombre
   pierre(forme(gauche,haut+ep,large,hauteur-ep,20,0),gauche,haut,large,hauteur,false); // façade claire
   g.restore();
-  const cadre=forme(px-18,pied-31,36,31,17,0);cadre.addPath(arche); // l'anneau seul, l'intérieur reste vide
+  const cadre=forme(px-23,pied-45,46,45,23,0);cadre.addPath(arche); // l'anneau seul, l'intérieur reste vide
   g.fillStyle='#3f2631';g.fill(cadre,'evenodd');
   if(ferme){
-    g.save();g.clip(arche);bloc(px-15,pied-28,30,28,'#b97a57');
-    for(const i of [-7,3])bloc(px+i,pied-28,2,28,'#8a5540');
+    g.save();g.clip(arche);bloc(px-20,pied-42,40,42,'#b97a57');
+    for(const i of [-9,7])bloc(px+i,pied-42,2,42,'#8a5540');
     g.restore();
-    if(verrou)cadenas(px,pied-14);
+    if(verrou)cadenas(px,pied-20);
   }
   g.restore();
 }
@@ -177,7 +182,7 @@ function porte(x,y){
   const r=derriere(x,y), px=x*T+T/2, py=y*T+T/2, pierre=salle.donjon;
   const ix=x===0?1:x===W-1?-1:0, iy=y===0?1:y===H-1?-1:0; // vers l'intérieur
   for(let i=0;i<90;i++){ // sentier en pixels qui s'efface vers la salle
-    const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>8)%34-17;
+    const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>>8)%34-17;
     bloc(px+ix*long+iy*large-4,py+iy*long+ix*large-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
   }
   // indice de ce qui attend derrière
@@ -328,7 +333,7 @@ function mur(x,y){
   ombre(px,pied-6,bas?24:r%3===0?30:24);
   g.save();g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[biome]),32,px,pied,x+y*.7,!bas&&r%3===0?4:3); // sous un passage : jamais le très grand
+  arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[biome]),32,px,pied,x+y*.7,!bas&&x>0&&x<W-1&&r%3===0?4:3); // sous un passage : jamais le très grand
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
@@ -477,13 +482,26 @@ function scene(avecHero=true){
 
 }
 
+const DEBORD=96;
+function cimes(){ // dessine la rangée du haut décalée vers le bas, puis garde ce qui dépassait
+  const c=document.createElement('canvas');c.width=W*T;c.height=DEBORD;
+  g.clearRect(0,0,W*T,H*T);g.save();g.imageSmoothingEnabled=false;g.translate(0,DEBORD);
+  salle.sol[0].forEach((v,x)=>{if(v==='#')mur(x,0)});
+  g.restore();
+  c.getContext('2d').drawImage(g.canvas,0,0);
+  return c;
+}
 function dessiner(){
   const t=FX.glisse, L=W*T, Ht=H*T;
   if(t){
+    const neuves=t.dy>0?cimes():null; // avant de peindre : ça efface le canvas
     const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
     g.drawImage(t.image,-t.dx*L*p,-t.dy*Ht*p);
     g.save();g.translate(t.dx*L*(1-p),t.dy*Ht*(1-p));
     g.beginPath();g.rect(0,0,L,Ht);g.clip();scene(false);g.restore();
+    // les arbres de la salle du bas passent par-dessus la salle du haut
+    if(neuves)g.drawImage(neuves,0,Ht*(1-p)-DEBORD);
+    if(t.haut)g.drawImage(t.haut,0,Ht*p-DEBORD);
     // le héros marche de son ancienne place à la nouvelle, au rythme du décor
     const {x,y}=heros;
     heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
