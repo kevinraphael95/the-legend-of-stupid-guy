@@ -124,13 +124,18 @@ function porte(x,y){
   }
   const ferme=!nettoyee()||!heros.armes.length, verrou=!ferme&&r?.verrou;
   if(verrou||(ferme&&pierre))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
-    sprite(DONJON,45,px,y*T+T);
+    if(ix){ // côtés : porte vue de profil, dans l'épaisseur du mur
+      const haut=y*T-21;
+      bloc(px-12,haut,24,T+21,'#3f2631');bloc(px-9,haut+3,18,T+15,'#a9643f');
+      bloc(px-3,haut+3,3,T+15,'#7a4438');bloc(px+6,haut+3,3,T+15,'#7a4438');
+      for(const h of [9,48]){bloc(px-12,haut+h,24,9,'#3f2631');bloc(px-9,haut+h+3,18,3,'#8b9bb4')}
+    }else sprite(DONJON,45,px,y*T+T);
     if(verrou){
       bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
       bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
     }
   };
-  if(!ferme&&r?.type==='boss'){sprite(DONJON,33,px,y*T+T);icone('crane',cx,cy,20)}
+  if(!ferme&&r?.type==='boss'){if(!ix)sprite(DONJON,33,px,y*T+T);icone('crane',cx,cy,20)}
   if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
     bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
