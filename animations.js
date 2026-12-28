@@ -122,16 +122,17 @@ function porte(x,y){
     g.globalAlpha=.5+Math.sin(FX.temps*4+i*2)*.5;
     bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
   }
-  const ferme=!nettoyee()||!heros.armes.length;
-  if(!ferme&&r?.verrou){
-    ombre(px,py+16,24);
-    g.fillStyle='#7d7f8c';g.beginPath();g.ellipse(px,py,23,21,0,0,7);g.fill();
-    g.fillStyle='#a9abb8';g.beginPath();g.ellipse(px-5,py-7,13,9,0,0,7);g.fill();
-    bloc(px-5,py-4,10,10,'#ffc93c');bloc(px-2,py+4,4,9,'#ffc93c');bloc(px-2,py-1,4,4,'#5a3d10');
-  }else if(ferme)for(let i=0;i<26;i++){
+  const ferme=!nettoyee()||!heros.armes.length, verrou=!ferme&&r?.verrou;
+  if(verrou||(ferme&&pierre))return ()=>{ // porte du tileset, avec un cadenas si elle demande une clé
+    sprite(DONJON,45,px,y*T+T);
+    if(verrou){
+      bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
+      bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
+    }
+  };
+  if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
-    if(pierre){bloc(bx,by,13,11,'#55525e');bloc(bx+2,by,9,4,'#8d8a99')}
-    else{bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0')}
+    bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
   }
 }
 
@@ -336,7 +337,7 @@ function scene(avecHero=true){
   const debout=[];
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
     if(c==='#')debout.push([(y+1)*T,()=>mur(x,y)]);
-    if(c==='P')porte(x,y);
+    if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+23,p])}
   }));
   for(const o of salle.objets){
     const px=o.x*T+T/2, py=o.y*T+T*.9;
