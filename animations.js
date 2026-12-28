@@ -130,6 +130,7 @@ function porte(x,y){
       bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
     }
   };
+  if(!ferme&&r?.type==='boss'){sprite(DONJON,33,px,y*T+T);icone('crane',cx,cy,20)}
   if(ferme)for(let i=0;i<26;i++){
     const h=hasard(i*7+x,i*13+y), bx=px-24+h%40, by=py-22+(h>>9)%38;
     bloc(bx,by,11,11,'#1f5136');bloc(bx+2,by+2,6,5,'#3f8a55');if(i%3===0)bloc(bx+9,by-3,3,5,'#d9c7a0');
@@ -232,11 +233,24 @@ function mur(x,y){
     g.fillStyle='#fff2';g.fillRect(x*T,pied-T-22,T,3);
     return;
   }
-  const r=hasard(x,y);
-  ombre(px,pied-6,salle.sol[y-1]?.[x]==='P'?18:r%3===0?30:24);
+  // murs de pierre autour des portes du boss, du trésor et du marchand
+  const fort=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>
+    salle.sol[y+dy]?.[x+dx]==='P'&&['boss','tresor','boutique'].includes(derriere(x+dx,y+dy)?.type));
+  if(fort){
+    const alpha=voile, sousPorte=salle.sol[y-1]?.[x]==='P'; // celui du dessous reste bas
+    sprite(DONJON,40,px,pied,{alpha});
+    if(!sousPorte){
+      g.globalAlpha=alpha;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
+      sprite(DONJON,40,px,pied-22,{alpha});
+      g.fillStyle='#fff2';g.fillRect(x*T,pied-T-22,T,3);
+    }
+    return;
+  }
+  const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
+  ombre(px,pied-6,bas?18:r%3===0?30:24);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,salle.sol[y-1]?.[x]==='P'?2:r%3===0?4:3);
+  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,bas?2:r%3===0?4:3);
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
