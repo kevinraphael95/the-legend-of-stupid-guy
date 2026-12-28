@@ -8,10 +8,7 @@ const DUREE_BANNIERE=3;
 const FX={
   banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){
-    scene(false);
-    const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
-    image.getContext('2d').drawImage(g.canvas,0,0);
-    this.glisse={dx,dy,image,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
+    this.glisse={dx,dy,image:photo(),p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
   },
   eclats(x,y,couleur,n=8,force=3){
     for(let i=0;i<n;i++){
@@ -137,15 +134,15 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, haut=y*T, pied=haut+T, gauche=(x-1)*T, large=3*T, ep=12;
+  const px=x*T+T/2, hauteur=64, haut=y?(y+1)*T-hauteur:0, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=14;
   const arche=forme(px-17,pied-32,34,32,16,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
   const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);g.clip(trou,'evenodd');
-  contour(gauche,haut,large,T-ep,18,0);contour(gauche,haut+ep,large,T-ep,18,0);
-  pierre(forme(gauche,haut,large,T-ep,18,0),gauche,haut,large,T,true); // épaisseur sombre
-  pierre(forme(gauche,haut+ep,large,T-ep,18,0),gauche,haut,large,T,false); // façade claire
+  contour(gauche,haut,large,hauteur-ep,20,0);contour(gauche,haut+ep,large,hauteur-ep,20,0);
+  pierre(forme(gauche,haut,large,hauteur-ep,20,0),gauche,haut,large,hauteur,true); // épaisseur sombre
+  pierre(forme(gauche,haut+ep,large,hauteur-ep,20,0),gauche,haut,large,hauteur,false); // façade claire
   g.restore();
   g.fillStyle='#3f2631';g.fill(forme(px-20,pied-35,40,35,19,0),'evenodd');
   if(ferme){
@@ -306,7 +303,7 @@ function mur(x,y){
   }
   // murs de pierre arrondis au-dessus et en dessous des portes de côté
   if(cote)return blocCote(x,y,cote[1]>0,voile);
-  const r=hasard(x,y), bas=[1,2,3].some(n=>salle.sol[y-n]?.[x]==='P'); // sous un passage : arbre bas
+  const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
   ombre(px,pied-6,bas?18:r%3===0?30:24);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
@@ -374,6 +371,8 @@ function lumiere(donjon){
     const d=g.createRadialGradient(hx,hy,30,hx,hy,r*1.8);
     d.addColorStop(0,'rgba(255,170,60,.12)');d.addColorStop(.45,'rgba(10,5,20,.35)');d.addColorStop(1,'rgba(5,0,15,.88)');
     g.fillStyle=d;g.fillRect(0,0,L,Ht);
+    // ce qui dépasse en haut (transition) s'assombrit aussi, sans voiler la salle voisine
+    g.save();g.globalCompositeOperation='source-atop';g.fillRect(0,-96,L,96);g.restore();
     return;
   }
   for(let i=0;i<3;i++){ // ombres de nuages
@@ -412,7 +411,7 @@ function scene(avecHero=true){
   salle.sol.forEach((l,y)=>l.forEach((c,x)=>{
     if(c==='#'){
       const sousPorte=l[x]==='#'&&salle.sol[y-1]?.[x]==='P'&&(x===0||x===W-1);
-      debout.push([(y+1)*T+(sousPorte?T+1:0),()=>mur(x,y)]);
+      debout.push([(y+1)*T+(sousPorte?3*T+1:0),()=>mur(x,y)]);
     }
     if(c==='P'){const p=porte(x,y);if(p)debout.push([(y+1)*T+23,p])}
   }));
@@ -462,13 +461,24 @@ function scene(avecHero=true){
 
 }
 
+/* la salle sans le héros, avec une marge en haut pour la cime des arbres */
+const MARGE=96;
+function photo(){
+  const c=g.canvas, haut=c.height;
+  c.height=haut+MARGE;g.translate(0,MARGE);scene(false);
+  const image=document.createElement('canvas');image.width=c.width;image.height=c.height;
+  image.getContext('2d').drawImage(c,0,0);
+  c.height=haut;
+  return image;
+}
 function dessiner(){
   const t=FX.glisse, L=W*T, Ht=H*T;
   if(t){
     const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
-    g.drawImage(t.image,-t.dx*L*p,-t.dy*Ht*p);
-    g.save();g.translate(t.dx*L*(1-p),t.dy*Ht*(1-p));
-    g.beginPath();g.rect(0,0,L,Ht);g.clip();scene(false);g.restore();
+    t.suivante||=photo();
+    const vues=[[t.image,-t.dx*L*p,-t.dy*Ht*p],[t.suivante,t.dx*L*(1-p),t.dy*Ht*(1-p)]];
+    // la salle du bas en dernier : ses arbres passent par-dessus celle du haut
+    for(const [image,x,y] of vues.sort((a,b)=>a[2]-b[2]))g.drawImage(image,x,y-MARGE);
     // le héros marche de son ancienne place à la nouvelle, au rythme du décor
     const {x,y}=heros;
     heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
