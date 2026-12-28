@@ -113,46 +113,61 @@ function bloc(x,y,l,h,couleur){g.fillStyle=couleur;g.fillRect(x|0,y|0,l,h)}
 const enPierre=(x,y)=>salle.donjon||['boss','tresor','boutique',undefined].includes(derriere(x,y)?.type);
 const porteHautBas=(x,y)=>salle.sol[y]?.[x]==='P'&&x>0&&x<W-1&&enPierre(x,y);
 
-/* porte du haut ou du bas : un seul bâtiment de 3 cases, coins arrondis, entrée en arche */
+/* pierre en volume : dessus clair, partie verticale sombre, tuile de pierre du tileset */
+function forme(x,y,w,h,rh,rb){ // coins arrondis en escalier (rh en haut, rb en bas)
+  const p=new Path2D();
+  for(let j=0;j<h;j+=2){
+    let r=0,d=0;if(j<rh){r=rh;d=rh-j-1}else if(j>=h-rb){r=rb;d=j-(h-rb)+1}
+    const c=r?Math.round((r-Math.sqrt(Math.max(0,r*r-d*d)))/2)*2:0;
+    p.rect(x+c,y+j,w-2*c,2);
+  }
+  return p;
+}
+function contour(x,y,w,h,rh,rb){
+  g.fillStyle='#3f2631';
+  for(const [a,b] of [[-2,0],[2,0],[0,-2],[0,2]])g.fill(forme(x+a,y+b,w,h,rh,rb));
+}
+function pierre(p,x,y,w,h,sombre){
+  const tuile=tuileSeule(DONJON,40);
+  g.save();g.clip(p);
+  for(let j=y;j<y+h;j+=T)for(let i=x;i<x+w;i+=T)g.drawImage(tuile,1,1,16,16,i,j,T,T);
+  bloc(x,y,w,h,sombre?'#10091899':'#ffffff26');
+  g.restore();
+}
+
+/* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, pied=(y+1)*T, haut=y?pied-T-22:2; // tout en haut, on reste dans l'écran
-  const gauche=(x-1)*T, large=3*T, dessus=14, arche=pied-42;
-  const creux=n=>[16,10,6,4,2][n]||0, voute=n=>[12,7,4,2][n]||0;
+  const px=x*T+T/2, haut=y?(y+1)*T-74:2, pied=haut+74, gauche=(x-1)*T, large=3*T;
+  const arche=forme(px-22,pied-46,44,46,22,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
-  g.beginPath(); // le contour en escalier, moins le trou de l'arche
-  for(let h=haut;h<pied;h+=4){
-    const c=creux((h-haut)/4), hl=Math.min(4,pied-h);
-    if(h<arche){g.rect(gauche+c,h,large-2*c,hl);continue}
-    const v=voute((h-arche)/4);
-    g.rect(gauche+c,h,px-18+v-gauche-c,hl);
-    g.rect(px+18-v,h,gauche+large-c-(px+18-v),hl);
-  }
-  g.clip();
-  const tuile=tuileSeule(DONJON,40);
-  for(let j=0;j<2;j++)for(let i=0;i<3;i++)g.drawImage(tuile,1,1,16,16,gauche+i*T,pied-T*(j+1),T,T);
-  bloc(gauche,haut+dessus,large,pied-haut-dessus,'#0008'); // façade dans l'ombre
-  bloc(gauche,haut+dessus,large,3,'#fff2');
+  g.save();
+  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(arche);g.clip(trou,'evenodd');
+  contour(gauche,haut,large,74,22,0);
+  pierre(forme(gauche,haut,large,74,22,0),gauche,haut,large,74,true); // face verticale
+  pierre(forme(gauche,haut,large,28,22,0),gauche,haut,large,28,false); // dessus du mur
+  bloc(gauche,haut+28,large,2,'#3f2631');
   g.restore();
-
-  // contour sombre du bâtiment et de l'arche
-  g.fillStyle='#3f2631';
-  for(let h=haut;h<pied;h+=4){
-    const c=creux((h-haut)/4), hl=Math.min(4,pied-h);
-    g.fillRect(gauche+c,h,3,hl);g.fillRect(gauche+large-c-3,h,3,hl);
-    if(h>=arche){const v=voute((h-arche)/4);g.fillRect(px-21+v,h,3,hl);g.fillRect(px+18-v,h,3,hl)}
+  g.fillStyle='#3f2631';g.fill(forme(px-25,pied-49,50,49,25,0),'evenodd');
+  if(ferme){
+    g.save();g.clip(arche);bloc(px-22,pied-46,44,46,'#b97a57');
+    for(let i=-12;i<=8;i+=10)bloc(px+i,pied-46,2,46,'#8a5540');
+    g.restore();
+    if(verrou)cadenas(px,pied-24);
+  }else{ // passage : le sol se voit à travers l'arche
+    g.save();g.clip(arche);g.drawImage(fond(),0,0);g.restore();
   }
-  g.fillRect(gauche+16,haut,large-32,3);g.fillRect(px-9,arche-3,18,3);
-  g.fillRect(gauche,pied-3,px-18-gauche,3);g.fillRect(px+18,pied-3,gauche+large-px-18,3);
-
-  if(!ferme)return;
-  for(let h=arche;h<pied;h+=4){ // battant en bois, à la forme de l'arche
-    const v=voute((h-arche)/4);
-    bloc(px-18+v,h,36-2*v,Math.min(4,pied-h),'#a9643f');
-  }
-  for(const b of [-8,6])bloc(px+b,arche+4,3,pied-arche-4,'#7a4438');
-  bloc(px-18,pied-14,36,6,'#3f2631');bloc(px-18,pied-12,36,2,'#8b9bb4');
-  if(verrou)cadenas(px,pied-24);
+  g.restore();
+}
+/* blocs au-dessus et en dessous d'une porte de côté */
+function blocCote(x,y,dessous,voile){
+  const gx=x*T, haut=dessous?(y+1)*T-58:(y-1)*T+28; // y = case du bloc
+  const h=dessous?44:36, rh=dessous?24:0, rb=dessous?0:24;
+  g.save();g.globalAlpha=voile;
+  contour(gx,haut+16,T,h,rh,rb);contour(gx,haut,T,h,rh,rb);
+  pierre(forme(gx,haut+16,T,h,rh,rb),gx,haut,T,h+16,true);
+  pierre(forme(gx,haut,T,h,rh,rb),gx,haut,T,h,false);
+  g.restore();
 }
 function cadenas(px,py){
   bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
@@ -180,10 +195,10 @@ function porte(x,y){
     if(!ferme&&r?.type==='boss')icone('crane',cx,cy,20);
   };
   if(verrou||(ferme&&enPierre(x,y)))return ()=>{ // porte de côté : en retrait entre les deux blocs
-    const haut=y*T-22, long=T+6; // démarre au pied du dessus du bloc, finit sous celui du bas
-    bloc(x*T+7,haut,T-14,long,'#3f2631');bloc(x*T+10,haut,T-20,long,'#b97a57');
-    for(const b of [20,28])bloc(x*T+b,haut,2,long,'#8a5540');
-    if(r?.verrou)cadenas(px,haut+24);
+    const haut=y*T-14, long=T; // dépasse sous les deux blocs
+    bloc(x*T+5,haut,T-10,long,'#3f2631');bloc(x*T+8,haut,T-16,long,'#b97a57');
+    for(const b of [18,28])bloc(x*T+b,haut,2,long,'#8a5540');
+    if(r?.verrou)cadenas(px,haut+16);
   };
   if(!ferme&&r?.type==='boss')return ()=>icone('crane',cx,cy,20);
   if(ferme)for(let i=0;i<26;i++){
@@ -273,32 +288,6 @@ function passeDerriere(f,x,y){
   }
   return true;
 }
-/* bloc sous une porte de côté : bas arrondi, façade épaisse qui suit la courbe */
-function blocBas(x,y,voile){
-  const gauche=x*T, pied=(y+1)*T, haut=pied-T-22, ep=18;
-  const creux=n=>[16,11,8,5,3,2,1][n]||0;
-  const retrait=(h,bas)=>creux(Math.floor((bas-h-1)/4));
-  const forme=bas=>{
-    g.beginPath();
-    for(let h=haut;h<bas;h+=2){const c=retrait(h,bas);g.rect(gauche+c,h,T-2*c,Math.min(2,bas-h))}
-    g.clip();
-  };
-  const tuile=tuileSeule(DONJON,40);
-  const pierres=()=>{for(const h of [pied-T,pied-T-22])g.drawImage(tuile,1,1,16,16,gauche,h,T,T)};
-  g.save();g.globalAlpha=voile;
-  forme(pied);pierres();bloc(gauche,haut,T,pied-haut,'#0009'); // façade
-  g.save();forme(pied-ep);pierres();g.restore(); // dessus, même courbe remontée
-  g.fillStyle='#3f2631';
-  for(let h=haut;h<pied;h+=2){
-    const c=retrait(h,pied);g.fillRect(gauche+c,h,3,2);g.fillRect(gauche+T-c-3,h,3,2);
-  }
-  g.fillRect(gauche,haut,T,3);g.fillRect(gauche+16,pied-3,T-32,3);
-  const arete=i=>{const bord=Math.min(i,T-2-i);let n=0;while(creux(n)>bord)n++;return pied-ep-n*4-2};
-  for(let i=4,avant=arete(2);i<T-4;i+=2){ // arête continue entre le dessus et la façade
-    const h=arete(i);g.fillRect(gauche+i,Math.min(h,avant),2,Math.abs(h-avant)+3);avant=h;
-  }
-  g.restore();
-}
 function mur(x,y){
   const biome=salle.theme, donjon=salle.donjon;
   const px=x*T+T/2, pied=(y+1)*T;
@@ -317,28 +306,7 @@ function mur(x,y){
     return;
   }
   // murs de pierre arrondis au-dessus et en dessous des portes de côté
-  if(cote&&cote[1]<0)return blocBas(x,y,voile);
-  if(cote){
-    const [,dy]=cote, haut=pied-T-22;
-    // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
-    const lignes=[];
-    for(let h=haut;h<pied;h+=4){
-      const i=(h-haut)/4, j=Math.floor((pied-h-1)/4), creux=n=>[16,10,6,4,2][n]||0;
-      const c=creux(dy===1?i:j);
-      lignes.push([x*T+c,h,T-2*c,Math.min(4,pied-h)]);
-    }
-    g.save();g.beginPath();for(const l of lignes)g.rect(...l);g.clip();
-    g.globalAlpha=voile;
-    sprite(DONJON,40,px,pied,{alpha:voile});
-    g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);
-    sprite(DONJON,40,px,pied-22,{alpha:voile});
-    g.fillStyle='#fff2';g.fillRect(x*T,haut,T,3);
-    g.fillStyle='#3f2631';
-    for(const [a,b,l,h] of lignes){g.fillRect(a,b,3,h);g.fillRect(a+l-3,b,3,h)}
-    g.fillRect(x*T,haut,T,3);g.fillRect(x*T,pied-3,T,3);
-    g.restore();
-    return;
-  }
+  if(cote)return blocCote(x,y,cote[1]>0,voile);
   const r=hasard(x,y), bas=[1,2,3].some(n=>salle.sol[y-n]?.[x]==='P'); // sous un passage : arbre bas
   ombre(px,pied-6,bas?18:r%3===0?30:24);
   g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
