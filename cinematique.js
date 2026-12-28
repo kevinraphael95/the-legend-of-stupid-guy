@@ -107,13 +107,11 @@ const CINEMA={
     // la tour de la Sorcière Irritante
     bloc(380,104,22,90,'#1a1233');bloc(374,96,34,10,'#1a1233');bloc(382,80,18,16,'#1a1233');bloc(388,68,6,12,'#1a1233');
     bloc(388,114,6,8,Math.sin(t*5)>-.4?'#c77dff':'#6a3a8a');
-    const sapin=(x,y,l)=>c.drawImage(decoupe(VILLE,64,0,16,32),1,1,16,32,x-l/2,y-l*2,l,l*2);
+    const sapin=(x,y,l,f)=>c.drawImage(teinte(decoupe(VILLE,64,0,16,32),f),1,1,16,32,x-l/2,y-l*2,l,l*2);
     // forêt lointaine posée sur un sol plein
     bloc(0,212,480,58,'#17182e');
     for(const [y,lum,v,dec] of [[216,.35,8,0],[238,.27,11,9],[262,.2,14,3]]){
-      c.save();c.filter=`brightness(${lum})`;
-      for(let i=0;i<26;i++)sapin(((i*20+dec-t*v)%520+520)%520-20,y+i%3*4,22);
-      c.restore();
+      for(let i=0;i<26;i++)sapin(((i*20+dec-t*v)%520+520)%520-20,y+i%3*4,22,`brightness(${lum})`);
     }
     // la terre tourne sous les pieds du héros, qui marche donc sur place
     const R=250, cy=194+R, tour=t*.2;

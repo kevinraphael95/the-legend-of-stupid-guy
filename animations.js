@@ -267,6 +267,17 @@ function eau(){
 }
 
 const FEUILLAGE={foret:'brightness(.78)',lac:'hue-rotate(28deg)'};
+const TEINTES_ARBRES=new WeakMap();
+function teinte(image,filtre){
+  if(!filtre)return image;
+  let vus=TEINTES_ARBRES.get(image);
+  if(!vus)TEINTES_ARBRES.set(image,vus={});
+  if(!vus[filtre]){
+    const c=vus[filtre]=document.createElement('canvas');c.width=image.width;c.height=image.height;
+    const k=c.getContext('2d');k.filter=filtre;k.drawImage(image,0,0);
+  }
+  return vus[filtre];
+}
 /* rais de soleil */
 function ambiance(){
   const L=W*T, Ht=H*T;
@@ -315,9 +326,9 @@ function mur(x,y){
   if(cote)return blocCote(x,y,cote[1]>0,voile);
   const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
   ombre(px,pied-6,bas?24:r%3===0?30:24);
-  g.save();g.filter=FEUILLAGE[biome];g.globalAlpha=voile;
+  g.save();g.globalAlpha=voile;
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
-  arbre(decoupe(VILLE,64,0,16,32),32,px,pied,x+y*.7,!bas&&r%3===0?4:3); // sous un passage : jamais le très grand
+  arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[biome]),32,px,pied,x+y*.7,!bas&&r%3===0?4:3); // sous un passage : jamais le très grand
   g.restore();
 }
 /* léger balancement de tout l'arbre, lent, pivot au pied */
@@ -329,7 +340,7 @@ function arbre(image,haut,px,pied,phase,P=3){
 
 function ennemi(o){
   const t=FX.temps*6+o.graine, px=o.x*T+T/2, py=o.y*T+T*.9;
-  const opts={eclat:o.touche>.25,miroir:o.dx<0};
+  const opts={eclat:o.touche>o.invul-.15,miroir:o.dx<0};
   let z=0, l=16;
   if(o.type==='B'){ // le marchand garde sa taille, les vrais boss sont deux fois plus grands
     const s=Math.sin(t*.6), l=o.marchand?T:T*2;

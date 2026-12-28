@@ -39,9 +39,11 @@ const MENU={
     if(this.ecran==='options')this.aller(this.origine);
     else if(this.ecran==='intro')this.aller('titre');
     else if(this.ecran==='marchand'){if(CINEMA.fini)this.aller(null)} // pas avant la fin de la réplique
-    else if(this.ecran==='confirmer')this.aller('pause');
+    else if(this.ecran==='confirmer')this.annuler();
     else if(this.ecran==='pause')this.aller(null);
   },
+  confirmer(depuisPause){this.depuisPause=depuisPause;this.aller('confirmer')},
+  annuler(){this.aller(this.depuisPause?'pause':null)},
   options(onglet){this.origine=this.ecran;this.onglet=onglet;this.aller('options')},
   changerOnglet(sens){
     if(this.ecran!=='options')return;
@@ -94,12 +96,12 @@ const MENU={
       bouton('Reprendre',()=>this.aller(null));
       bouton('Inventaire',()=>{this.aller(null);presser('KeyI')});
       bouton('Options',()=>this.options('son'));
-      bouton('Recommencer',()=>this.aller('confirmer'));
+      bouton('Recommencer',()=>this.confirmer(true));
       bouton('Écran titre',()=>this.aller('titre'));
     }else if(this.ecran==='confirmer'){
       creer('h2','','Recommencer ?',p);
       creer('p','','La progression de cette partie sera perdue.',p);
-      bouton('Non',()=>this.aller('pause'));
+      bouton('Non',()=>this.annuler());
       bouton('Oui, recommencer',()=>{nouveau();this.aller(null)});
     }else{
       const barre=creer('div','onglets','',p);

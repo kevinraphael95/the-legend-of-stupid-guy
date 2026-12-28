@@ -105,7 +105,7 @@ function descendre(){
 function nouveau(){
   heros={x:3,y:5,dx:0,dy:1,pv:3,max:3,cles:0,coup:0,invincible:0,marche:false,gauche:false,poussiere:0,
     meurtres:0,rouges:0,bleues:0,or:0,vitesse:0,armes:[],arme:0,grace:0,recharge:0,stock:0,pousse:0,force:0,cadence:1,allure:4,bonus:[]};
-  etat='jeu';INV.ouvert=false;FX.glisse=null;etage=0;descendre();heros.x=3;heros.y=5;
+  etat='jeu';INV.ouvert=false;FX.glisse=null;FX.banniere=0;etage=0;descendre();heros.x=3;heros.y=5;
 }
 function changer(dx,dy){
   if(!plan.has((pos[0]+dx)+','+(pos[1]+dy))){ // la sortie de la salle du boss
@@ -167,7 +167,7 @@ const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
 function blesser(o,degats,dx,dy){
   if(o.type==='M'){facher(o);CINEMA.defi()}
-  o.pv-=degats+heros.force;o.touche=.4;
+  o.pv-=degats+heros.force;o.touche=o.invul=.4*Math.min(1,heros.cadence);
   bouger(o,dx,dy);
   FX.eclats(o.x,o.y,'#fff3b0');FX.secousse=Math.max(FX.secousse,.12);SON.impact();
   if(o.pv>0||!salle.objets.includes(o))return;
@@ -254,6 +254,7 @@ function maj(dt){
 
   majProjectiles(dt);
   for(const o of [...salle.objets]){
+    if(!salle.objets.includes(o))continue; // déjà disparu pendant cette image
     const retirer=()=>salle.objets.splice(salle.objets.indexOf(o),1);
     if(o.type==='M'){
       o.touche-=dt;
@@ -307,7 +308,7 @@ function presser(code){
   if(code==='Escape'&&!INV.ouvert)return MENU.basculer();
   if(MENU.ouvert)return;
   if(code==='KeyM')return SON.couper();
-  if(code==='KeyR')return nouveau();
+  if(code==='KeyR')return etat==='jeu'?MENU.confirmer(false):nouveau();
   if(etat==='jeu'&&!FX.glisse){
     if(code==='Escape'&&INV.ouvert){INV.ouvert=false;return}
     if(code==='KeyI'||code==='Tab'){INV.ouvert=!INV.ouvert;return}
