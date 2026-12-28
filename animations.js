@@ -131,7 +131,11 @@ function porte(x,y){
       bloc(px-12,haut,24,T+21,'#3f2631');bloc(px-9,haut+3,18,T+15,'#a9643f');
       bloc(px-3,haut+3,3,T+15,'#7a4438');bloc(px+6,haut+3,3,T+15,'#7a4438');
       for(const h of [9,48]){bloc(px-12,haut+h,24,9,'#3f2631');bloc(px-9,haut+h+3,18,3,'#8b9bb4')}
-    }else sprite(DONJON,45,px,y*T+T);
+    }else{ // le mur continue au-dessus de la porte tant qu'elle est là
+      sprite(DONJON,40,px,y*T+T-22);
+      bloc(x*T,y*T-22,T,3,'#3f2631');
+      sprite(DONJON,45,px,y*T+T);
+    }
     if(r?.verrou){
       bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
       bloc(px-6,py-9,12,3,'#ffc93c');bloc(px-6,py-9,3,10,'#ffc93c');bloc(px+3,py-9,3,10,'#ffc93c');
@@ -249,9 +253,9 @@ function mur(x,y){
     // découpe en escalier des deux coins à l'opposé de la porte, avec un contour sombre
     const lignes=[];
     for(let h=haut;h<pied;h+=4){
-      const i=(h-haut)/4, j=Math.floor((pied-h-1)/4), creux=n=>[16,10,6,4,2][n]||0;
-      const g1=dx===-1?0:dx===1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
-      const d1=dx===1?0:dx===-1?Math.max(creux(i),creux(j)):dy===1?creux(i):creux(j);
+      const i=(h-haut)/4, creux=n=>[16,10,6,4,2][n]||0;
+      const g1=dx===-1?0:creux(i); // seul le haut est arrondi
+      const d1=dx===1?0:creux(i);
       lignes.push([x*T+g1,h,T-g1-d1,Math.min(4,pied-h)]);
     }
     g.save();g.beginPath();for(const l of lignes)g.rect(...l);g.clip();
