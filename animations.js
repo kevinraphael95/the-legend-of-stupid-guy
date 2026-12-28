@@ -111,14 +111,14 @@ function porte(x,y){
   }
   // indice de ce qui attend derrière
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
-  if(r.type==='boss')icone('crane',cx,cy,20);
-  if(r.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');icone('piece',cx,cy-3,9)}
-  if(r.type==='tresor')for(let i=0;i<5;i++){
+  if(r?.type==='boss')icone('crane',cx,cy,20);
+  if(r?.type==='boutique'){bloc(cx-2,cy,5,14,'#6b4a2f');bloc(cx-12,cy-10,25,14,'#a9743f');icone('piece',cx,cy-3,9)}
+  if(!r||r.type==='tresor')for(let i=0;i<5;i++){
     g.globalAlpha=.5+Math.sin(FX.temps*4+i*2)*.5;
     bloc(px+ix*(i*9)+iy*((i%3)*11-11),py+iy*(i*9)+ix*((i%3)*11-11),5,5,'#ffe066');g.globalAlpha=1;
   }
   const ferme=!nettoyee()||!heros.armes.length;
-  if(!ferme&&r.verrou){
+  if(!ferme&&r?.verrou){
     ombre(px,py+16,24);
     g.fillStyle='#7d7f8c';g.beginPath();g.ellipse(px,py,23,21,0,0,7);g.fill();
     g.fillStyle='#a9abb8';g.beginPath();g.ellipse(px-5,py-7,13,9,0,0,7);g.fill();
