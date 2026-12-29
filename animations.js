@@ -335,9 +335,6 @@ function mur(x,y){
   const r=hasard(x,y), bas=salle.sol[y-1]?.[x]==='P'||salle.sol[y-2]?.[x]==='P'; // sous un passage : arbre bas
   ombre(px,pied-6,bas?24:r%3===0?30:24);
   g.save();g.globalAlpha=voile;
-  if((x===0||x===W-1)&&bas){ // côtés : pierre ou buisson, le passage reste visible
-    arbre(teinte(decoupe(VILLE,64,32,16,16),FEUILLAGE[biome]),16,px,pied,x+y*.7);g.restore();return;
-  }
   // que des grands sapins, dont un sur trois très grand (échelles x3 et x4 : pixels nets)
   arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[biome]),32,px,pied,x+y*.7,!bas&&x>0&&x<W-1&&r%3===0?4:3); // sous un passage : jamais le très grand
   g.restore();
