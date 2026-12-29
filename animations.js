@@ -99,19 +99,14 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
 
 /* Sol : une ambiance par étage, préparée une fois */
 const TEINTES={foret:'rgba(10,60,40,.15)',lac:'rgba(30,110,160,.25)'};
-const FONDS={};
-function fond(){
-  const id=salle.theme;
-  if(FONDS[id])return FONDS[id];
-  const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
-  const k=c.getContext('2d');k.imageSmoothingEnabled=false;
+function fond(){ // peint à chaque image : une image gardée en mémoire peut être vidée par le navigateur
+  const id=salle.theme, donjon=id==='donjon';
+  g.fillStyle=donjon?'#3a3440':'#6fae58';g.fillRect(0,0,W*T,H*T); // efface toujours l'image précédente
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const v=hasard(x,y)%11, n=id==='donjon'?(v?48:49):(v===0?2:v<3?1:0);
-    k.drawImage(id==='donjon'?DONJON:VILLE,n%12*16,(n/12|0)*16,16,16,x*T,y*T,T,T);
+    const v=hasard(x,y)%11, n=donjon?(v?48:49):(v===0?2:v<3?1:0);
+    g.drawImage(donjon?DONJON:VILLE,n%12*16,(n/12|0)*16,16,16,x*T,y*T,T,T);
   }
-  if(TEINTES[id]){k.fillStyle=TEINTES[id];k.fillRect(0,0,W*T,H*T)}
-  if(VILLE.complete&&DONJON.complete)FONDS[id]=c;
-  return c;
+  if(TEINTES[id]){g.fillStyle=TEINTES[id];g.fillRect(0,0,W*T,H*T)}
 }
 
 /* passage : sentier dans la forêt, barré par des ronces (combat) ou un rocher (clé) */
@@ -221,7 +216,7 @@ function porte(x,y){
 }
 
 function sol(donjon){
-  g.drawImage(fond(),0,0);
+  fond();
   salle.sol.forEach((ligne,y)=>ligne.forEach((c,x)=>{
     const v=hasard(x,y)%11, px=x*T, py=y*T;
     // passage vers une autre zone (et 2 cases devant) : herbe rase, ni fleurs ni brins
@@ -426,10 +421,11 @@ function scene(avecHero=true){
 
   for(const t of salle.toiles||[]){ // toiles d'araignée
     const x=t.x*T+T/2, y=t.y*T+T*.75;
+    g.globalAlpha=Math.max(0,Math.min(1,t.t/.4)); // fondu rapide à la fin
     g.strokeStyle='#eef2f6cc';g.lineWidth=2;g.beginPath();
     for(let i=0;i<8;i++){g.moveTo(x,y);g.lineTo(x+Math.cos(i*.785)*28,y+Math.sin(i*.785)*19)}
     for(const r of [10,19,27])for(let i=0;i<=8;i++)g[i?'lineTo':'moveTo'](x+Math.cos(i*.785)*r,y+Math.sin(i*.785)*r*.68);
-    g.stroke();
+    g.stroke();g.globalAlpha=1;
   }
   dessinerZones();
 
