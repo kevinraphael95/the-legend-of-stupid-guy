@@ -168,7 +168,7 @@ function facade(x,y,ferme,verrou){
 /* blocs au-dessus et en dessous d'une porte de côté */
 function blocCote(x,y,dessous,voile){
   const gx=x*T, haut=(y+1)*T-(dessous?46:52); // y = case du bloc
-  const h=dessous?30:36, rh=dessous?24:0, rb=dessous?0:24;
+  const h=dessous?44:36, rh=dessous?24:0, rb=dessous?0:24;
   g.save();g.globalAlpha=voile;
   contour(gx,haut+16,T,h,rh,rb);contour(gx,haut,T,h,rh,rb);
   pierre(forme(gx,haut+16,T,h,rh,rb),gx,haut,T,h+16,true);
@@ -489,7 +489,7 @@ const DEBORD=96;
 function cimes(){ // dessine la rangée du haut décalée vers le bas, puis garde ce qui dépassait
   const c=document.createElement('canvas');c.width=W*T;c.height=DEBORD;
   g.clearRect(0,0,W*T,H*T);g.save();g.imageSmoothingEnabled=false;g.translate(0,DEBORD);
-  salle.sol[0].forEach((v,x)=>{if(v==='#')mur(x,0)});
+  for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y)});
   g.restore();
   c.getContext('2d').drawImage(g.canvas,0,0);
   return c;
