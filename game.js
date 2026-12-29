@@ -232,7 +232,7 @@ function maj(dt){
   if(chef){chef.presente=true;CINEMA.defi(chef.sprite);return}
   const a=c=>touches.has(c);
   const dx=a('ArrowRight')-a('ArrowLeft'), dy=a('ArrowDown')-a('ArrowUp');
-  salle.toiles=salle.toiles?.filter(t=>(t.t-=dt)>0); // chaque toile dure 3 s
+  salle.toiles=salle.toiles?.filter(t=>(t.t-=dt)>0); // chaque toile dure 5 s
   if(dx||dy){
     h.dx=dx;h.dy=dx?0:dy;h.marche=true;
     if(dx)h.gauche=dx<0;
@@ -287,8 +287,13 @@ function maj(dt){
           else if(libre(o.x,o.y)){o.fantome=false;o.phase=3+Math.random()*4} // jamais coincé dans un arbre
         }
       }
-      if(o.sprite===122&&(o.tisse=(o.tisse??1.5+Math.random()*3)-dt)<=0){ // araignée : une seule toile
-        o.tisse=4+Math.random()*2;(salle.toiles||=[]).push({x:o.x,y:o.y,t:3}); // puis elle en repose une
+      if(o.sprite===122&&(o.tisse=(o.tisse??1.5+Math.random()*3)-dt)<=0){ // araignée : 2 toiles max
+        o.tisse=4+Math.random()*2;
+        const toiles=salle.toiles||=[];
+        const siennes=toiles.filter(t=>t.source===o);
+        if(siennes.length>=2)toiles.splice(toiles.indexOf(siennes[0]),1);
+        toiles.push({x:o.x,y:o.y,t:5,source:o});
+        salle.toiles=toiles;
       }
       const v=1.4+etage*.1;
       if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
