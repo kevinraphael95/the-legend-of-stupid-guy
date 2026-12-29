@@ -28,7 +28,6 @@ const INV={
     g.fillStyle='#ffd86b';g.font='bold 30px Georgia,serif';g.fillText('Inventaire',360,34);
     this.sac();this.armes();this.bourse();this.carte();
     g.fillStyle='#b9c9bd';g.font='16px system-ui';
-    g.fillText('◀ ▶ choisir     Espace / A : utiliser     I / Y : fermer',360,506);
   },
   sac(){
     cadre(24,60,328,218,'Objets');
