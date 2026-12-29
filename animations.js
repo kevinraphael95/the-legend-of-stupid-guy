@@ -149,7 +149,7 @@ function facade(x,y,ferme,verrou){
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
   g.save();
-  const trou=new Path2D();trou.rect(0,0,W*T,H*T);trou.addPath(forme(px-20,pied-ha,40,ha+6,20,0)); // arche et dessous d'un seul tenant
+  const trou=new Path2D();trou.rect(0,-DEBORD,W*T,H*T+DEBORD);trou.addPath(forme(px-20,pied-ha,40,ha+6,20,0)); // arche et dessous d'un seul tenant
   g.clip(trou,'evenodd');
   contour(gauche,haut,large,hauteur-ep,20,0);contour(gauche,haut+ep,large,hauteur-ep,20,0);
   pierre(forme(gauche,haut,large,hauteur-ep,20,0),gauche,haut,large,hauteur,true); // épaisseur sombre
@@ -489,10 +489,17 @@ function scene(avecHero=true){
 /* les cimes de la zone du dessous dépassent en bas de l'écran, tout le temps :
    ainsi rien n'apparaît ni ne disparaît au changement de zone */
 function cimesDuDessous(){
-  if(salle.donjon||!plan.has(pos[0]+','+(pos[1]+1)))return;
-  const pierre=['boss','tresor','boutique'].includes(plan.get(pos.join()).type); // porte en pierre chez elle
+  if(!plan.has(pos[0]+','+(pos[1]+1)))return;
+  const pierreIci=salle.donjon||['boss','tresor','boutique'].includes(plan.get(pos.join()).type); // porte en pierre chez elle
+  if(pierreIci){
+    const cache=!FX.photo&&!FX.glisse&&[heros,...salle.objets].some(o=>o.y>H-2.2&&Math.abs(o.x-7)<1.5);
+    g.save();g.globalAlpha=cache?.5:1;g.translate(0,H*T);
+    contour(6*T,-12,3*T,50,20,0);pierre(forme(6*T,-12,3*T,50,20,0),6*T,-12,3*T,60,true);
+    g.restore();
+  }
+  if(salle.donjon)return;
   for(let x=0;x<W;x++){
-    if(x===7||((pierre||porteHautBas(7,H-1))&&(x===6||x===8)))continue; // passage et façades en pierre
+    if(x===7||((pierreIci||porteHautBas(7,H-1))&&(x===6||x===8)))continue; // passage et façades en pierre
     const cache=!FX.photo&&!FX.glisse&&[heros,...salle.objets].some(o=>o.y>H-3.2&&Math.abs(o.x-x)<.8);
     g.save();g.globalAlpha=cache?.5:1;
     arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[salle.theme]),32,x*T+T/2,H*T+T,x,x>0&&x<W-1&&hasard(x,0)%3===0?4:3);
@@ -504,7 +511,7 @@ const DEBORD=96;
 function cimes(){ // dessine la rangée du haut décalée vers le bas, puis garde ce qui dépassait
   const c=document.createElement('canvas');c.width=W*T;c.height=DEBORD;
   g.clearRect(0,0,W*T,H*T);g.save();g.imageSmoothingEnabled=false;g.translate(0,DEBORD);
-  for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y)});
+  for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y);else if(v==='P'&&y===0)porte(x,0)?.()});
   g.restore();
   c.getContext('2d').drawImage(g.canvas,0,0);
   return c;
