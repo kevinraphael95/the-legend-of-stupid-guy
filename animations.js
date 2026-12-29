@@ -7,14 +7,8 @@ const ENNEMIS=[108,121,122,120]; // gelée, fantôme, araignée, chauve-souris
 const DUREE_BANNIERE=3;
 const FX={
   banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
-  glisser(dx,dy){
-    this.photo=true; // photo sans aucune transparence
-    const haut=dy<0?cimes():null; // on monte : ses cimes recouvrent la salle d'arrivée
-    scene(false);
-    const image=document.createElement('canvas');image.width=W*T;image.height=H*T;
-    image.getContext('2d').drawImage(g.canvas,0,0);
-    this.photo=false;
-    this.glisse={dx,dy,image,haut,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
+  glisser(dx,dy){ // on retient l'ancienne zone pour la redessiner, sans photo gardée en mémoire
+    this.glisse={dx,dy,salle,pos,p:0,x:heros.x,y:heros.y}; // x,y : d'où part le héros
   },
   eclats(x,y,couleur,n=8,force=3){
     for(let i=0;i<n;i++){
@@ -81,7 +75,7 @@ function decoupe(img,x,y,l,h){
   const cle=img.src+x+','+y+','+h;
   if(DECOUPES.has(cle))return DECOUPES.get(cle);
   const c=document.createElement('canvas');c.width=l+2;c.height=h+2;
-  c.getContext('2d').drawImage(img,x,y,l,h,1,1,l,h);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(img,x,y,l,h,1,1,l,h);
   if(img.complete&&img.naturalWidth)DECOUPES.set(cle,c);
   return c;
 }
@@ -250,7 +244,7 @@ function sol(donjon){
 function eau(){
   if(salle.eau)return salle.eau;
   const c=document.createElement('canvas');c.width=W*T;c.height=H*T;
-  const k=c.getContext('2d');
+  const k=c.getContext('2d',{willReadFrequently:true});
   const plein=(x,y)=>salle.sol[y]?.[x]==='~'?1:0;
   const niveau=(px,py)=>{ // > .5 : dans l'eau
     const u=px/T-.5, v=py/T-.5, x=Math.floor(u), y=Math.floor(v), a=u-x, b=v-y;
@@ -276,7 +270,7 @@ function teinte(image,filtre){
   if(!vus)TEINTES_ARBRES.set(image,vus={});
   if(!vus[filtre]){
     const c=vus[filtre]=document.createElement('canvas');c.width=image.width;c.height=image.height;
-    const k=c.getContext('2d');k.filter=filtre;k.drawImage(image,0,0);
+    const k=c.getContext('2d',{willReadFrequently:true});k.filter=filtre;k.drawImage(image,0,0);
   }
   return vus[filtre];
 }
@@ -504,25 +498,29 @@ function cimesDuDessous(){
 }
 
 const DEBORD=96;
-function cimes(){ // dessine la rangée du haut décalée vers le bas, puis garde ce qui dépassait
-  const c=document.createElement('canvas');c.width=W*T;c.height=DEBORD;
-  g.clearRect(0,0,W*T,H*T);g.save();g.imageSmoothingEnabled=false;g.translate(0,DEBORD);
+/* dessine avec une autre zone que la zone actuelle (le temps du glissement) */
+function chez(zone,dessin){
+  const s=salle, p=pos, {x,y}=heros;
+  salle=zone.salle;pos=zone.pos;heros.x=zone.x;heros.y=zone.y;
+  dessin();
+  salle=s;pos=p;heros.x=x;heros.y=y;
+}
+function cimes(){ // ce qui dépasse au-dessus du bord : arbres et porte du haut
+  g.save();g.beginPath();g.rect(0,-DEBORD,W*T,DEBORD);g.clip();g.imageSmoothingEnabled=false;
   for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y);else if(v==='P'&&y===0)porte(x,0)?.()});
   g.restore();
-  c.getContext('2d').drawImage(g.canvas,0,0);
-  return c;
 }
 function dessiner(){
   const t=FX.glisse, L=W*T, Ht=H*T;
+  g.fillStyle='#06100b';g.fillRect(0,0,L,Ht); // rien ne reste de l'image précédente
   if(t){
-    const neuves=t.dy>0?cimes():null; // avant de peindre : ça efface le canvas
     const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
-    g.drawImage(t.image,-t.dx*L*p,-t.dy*Ht*p);
-    g.save();g.translate(t.dx*L*(1-p),t.dy*Ht*(1-p));
-    g.beginPath();g.rect(0,0,L,Ht);g.clip();scene(false);g.restore();
-    // les arbres de la salle du bas passent par-dessus la salle du haut
-    if(neuves)g.drawImage(neuves,0,Ht*(1-p)-DEBORD);
-    if(t.haut)g.drawImage(t.haut,0,Ht*p-DEBORD);
+    const ancienne={salle:t.salle,pos:t.pos,x:t.x,y:t.y}, nouvelle={salle,pos,x:heros.x,y:heros.y};
+    const zones=[[ancienne,-t.dx*L*p,-t.dy*Ht*p],[nouvelle,t.dx*L*(1-p),t.dy*Ht*(1-p)]];
+    const placer=(dx,dy,dessin)=>{g.save();g.translate(dx,dy);dessin();g.restore()};
+    for(const [zone,dx,dy] of zones)placer(dx,dy,()=>{g.beginPath();g.rect(0,0,L,Ht);g.clip();chez(zone,()=>scene(false))});
+    // ce qui dépasse de la zone du bas passe par-dessus celle du haut
+    if(t.dy){const [zone,dx,dy]=zones[t.dy>0?1:0];placer(dx,dy,()=>chez(zone,cimes))}
     // le héros marche de son ancienne place à la nouvelle, au rythme du décor
     const {x,y}=heros;
     heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
