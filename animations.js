@@ -479,10 +479,25 @@ function scene(avecHero=true){
     g.fillRect(p.x*T+T/2-3,(p.y+.9-p.z)*T-3,6,6);
   }
   g.globalAlpha=1;
+  cimesDuDessous();
   ARSENAL.dessiner();
   lumiere(donjon);
   g.restore();
 
+}
+
+/* les cimes de la zone du dessous dépassent en bas de l'écran, tout le temps :
+   ainsi rien n'apparaît ni ne disparaît au changement de zone */
+function cimesDuDessous(){
+  if(salle.donjon||!plan.has(pos[0]+','+(pos[1]+1)))return;
+  const pierre=['boss','tresor','boutique'].includes(plan.get(pos.join()).type); // porte en pierre chez elle
+  for(let x=0;x<W;x++){
+    if(x===7||((pierre||porteHautBas(7,H-1))&&(x===6||x===8)))continue; // passage et façades en pierre
+    const cache=!FX.photo&&!FX.glisse&&[heros,...salle.objets].some(o=>o.y>H-3.2&&Math.abs(o.x-x)<.8);
+    g.save();g.globalAlpha=cache?.5:1;
+    arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[salle.theme]),32,x*T+T/2,H*T+T,x,x>0&&x<W-1&&hasard(x,0)%3===0?4:3);
+    g.restore();
+  }
 }
 
 const DEBORD=96;
