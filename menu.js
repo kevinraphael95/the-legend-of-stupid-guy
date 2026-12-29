@@ -111,7 +111,6 @@ const MENU={
       else this.pageControles(p,creer,bouton);
       bouton('Retour',()=>this.retour());
     }
-    if(this.ecran!=='titre'||this.pret)creer('p','aide','↑ ↓ choisir · Entrée / A valider · Échap / B retour'+(this.ecran==='options'?' · A-E / LB-RB onglets':''),p);
     const liste=[...menu.querySelectorAll('button,input')];
     liste.forEach(e=>e.onmouseenter=()=>e.focus());
     (liste[garde]||liste[0])?.focus();
