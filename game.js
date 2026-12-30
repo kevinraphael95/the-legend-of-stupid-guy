@@ -1,5 +1,6 @@
 /* Roguelike : étages générés au hasard, sans fin. # mur, ~ eau, . sol, P porte */
-const g=document.getElementById('jeu').getContext('2d'), T=48, W=15, H=11;
+let g=document.getElementById('jeu').getContext('2d'); // let : on peint parfois à part
+const T=48, W=15, H=11;
 const THEMES=['foret','lac','donjon'], GX=9, GY=7;
 const DIRS=[[0,-1,7,0],[0,1,7,H-1],[-1,0,0,5],[1,0,W-1,5]]; // dx, dy, case de la porte
 const AMELIOS=[
