@@ -121,8 +121,9 @@ function pierre(p,x,y,w,h,sombre){
 function facade(x,y,ferme,verrou){
   const px=x*T+T/2, ep=20, ha=42, hauteur=ep+16+ha, pied=(y+1)*T, haut=pied-hauteur, gauche=(x-1)*T, large=3*T;
   const arche=forme(px-20,pied-ha,40,ha,20,0);
-  const cache=DEVANT.some(([ox,oy])=>oy+.9<y+1&&Math.abs(ox-x)<1.5&&y-oy<1.6&&y-oy>.3);
-  g.save();g.globalAlpha=transparence(x,y,cache);
+  const cache=DEVANT.some(([ox,oy])=>oy+.9<y+1&&Math.abs(ox-x)<1.5&&y-oy<1.6);
+  dUnBloc(transparence(x,y,cache),(x-1)*T-6,pied-hauteur-6,()=>{
+  g.save();
   g.save();
   const trou=new Path2D();trou.rect(x*T-4*T,haut-2*T,9*T,hauteur+4*T);trou.addPath(forme(px-20,pied-ha,40,ha+6,20,0)); // arche et dessous d'un seul tenant
   g.clip(trou,'evenodd');
@@ -139,16 +140,17 @@ function facade(x,y,ferme,verrou){
     if(verrou)cadenas(px,pied-20);
   }
   g.restore();
+  });
 }
 /* blocs au-dessus et en dessous d'une porte de côté */
 function blocCote(x,y,dessous,voile){
   const gx=x*T, haut=(y+1)*T-(dessous?46:52); // y = case du bloc
   const h=dessous?44:36, rh=dessous?24:0, rb=dessous?0:24;
-  g.save();g.globalAlpha=voile;
+  dUnBloc(voile,gx-4,haut-4,()=>{
   contour(gx,haut+16,T,h,rh,rb);contour(gx,haut,T,h,rh,rb);
   pierre(forme(gx,haut+16,T,h,rh,rb),gx,haut,T,h+16,true);
   pierre(forme(gx,haut,T,h,rh,rb),gx,haut,T,h,false);
-  g.restore();
+  });
 }
 function cadenas(px,py){
   bloc(px-9,py-1,18,15,'#3f2631');bloc(px-6,py+2,12,9,'#ffc93c');bloc(px-2,py+4,4,5,'#5a3d10');
@@ -299,6 +301,19 @@ function caseMonde(wx,wy){
 /* portes en pierre : toujours dans le donjon, sinon pour le boss, le trésor et le marchand */
 const enPierre=(wx,wy)=>salle.donjon||sallesDe(wx,wy).some(r=>['boss','tresor','boutique'].includes(r.type));
 const porteHautBas=(wx,wy)=>mod(wy,H-1)===0&&mod(wx,W-1)!==0&&caseMonde(wx,wy)==='P'&&enPierre(wx,wy);
+
+/* un mur fait de plusieurs couches : on le peint à part, puis on le pose d'un bloc,
+   sinon chaque couche à moitié transparente s'additionne et il reste presque opaque */
+let BROUILLON;
+function dUnBloc(alpha,x,y,dessin){
+  if(alpha>=1)return dessin();
+  if(!BROUILLON){BROUILLON=document.createElement('canvas');BROUILLON.width=200;BROUILLON.height=160}
+  const ecran=g, k=BROUILLON.getContext('2d');
+  k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,200,160);k.setTransform(1,0,0,1,-x,-y);
+  k.imageSmoothingEnabled=false;k.textAlign='center';k.textBaseline='middle';
+  g=k;dessin();g=ecran;
+  g.save();g.globalAlpha=alpha;g.drawImage(BROUILLON,x,y);g.restore();
+}
 
 let DEVANT=[]; // héros, ennemis, objets : un obstacle qui en cache un devient transparent
 function transparence(wx,wy,cache){
