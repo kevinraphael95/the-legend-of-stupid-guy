@@ -177,9 +177,9 @@ function porte(x,y){
     const h=hasard(i+x*31,i+y*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>>8)%34-17;
     bloc(px+ix*long+iy*large-4,py+iy*long+ix*large-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
   }
-  if(iy===1)for(let i=0;i<30;i++){ // en haut, le sentier continue jusqu'au bord de l'image
-    const h=hasard(i+101,x+31);
-    bloc(px+(h>>>8)%34-21,-MARGE+i*MARGE/30-2,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
+  if(iy===1)for(let i=0;i<90;i++){ // dans la bande : le vrai bas du sentier de la zone du dessus
+    const h=hasard(i+x*31,i+(H-1)*17), long=(h%100)/100*(h%97)/97*T*2.6-T/2, large=(h>>>8)%34-17;
+    bloc(px-large-4,-T/2-long-4,9,9,pierre?['#8d8a99','#76737f'][h%2]:['#d3a067','#bd8a55'][h%2]);
   }
   // indice de ce qui attend derrière
   const cx=px+ix*T*.75+(iy?T*.75:0), cy=py+iy*T*.75+(ix?T*.75:0);
