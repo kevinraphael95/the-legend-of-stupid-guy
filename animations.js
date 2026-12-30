@@ -329,7 +329,7 @@ function mur(x,y){
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
   const voile=transparence(x,y,DEVANT.some(([ox,oy])=>oy+.9<y+1&&Math.abs(ox-x)<.8&&y-oy<portee));
   // murs de pierre arrondis au-dessus et en dessous des portes de côté
-  if(!mod(x,W-1))for(const d of [1,-1])if(caseMonde(x,y+d)==='P'&&enPierre(x,y+d))return blocCote(x,y,d<0,voile);
+  if(!mod(x,W-1))for(const d of [1,-1])if(caseMonde(x,y+d)==='P'&&enPierre(x,y+d))return blocCote(x,y,donjon?d<0:d>0,voile); // grotte : arrondi tourné vers le passage
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
     sprite(DONJON,40,px,pied,{alpha:voile});
     g.globalAlpha=voile;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
