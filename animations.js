@@ -423,6 +423,7 @@ function scene(avecHero=true){
     g.stroke();g.globalAlpha=1;
   }
   dessinerZones();
+  arbresDuDessus();
 
   // tout ce qui est debout est trié du fond vers l'avant
   const debout=[];
@@ -501,6 +502,17 @@ function cimesDuDessous(){
   }
 }
 
+/* les pieds des arbres de la zone du dessus, visibles dans la bande du haut */
+function arbresDuDessus(){
+  if(!plan.has(pos[0]+','+(pos[1]-1)))return;
+  const pierreIci=salle.donjon||['boss','tresor','boutique'].includes(plan.get(pos.join()).type); // porte en pierre chez elle
+  for(let x=0;x<W;x++){
+    if(x===7||(pierreIci&&(x===6||x===8)))continue; // son passage, ou sa façade
+    if(salle.donjon){sprite(DONJON,40,x*T+T/2,-22);continue}
+    arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[salle.theme]),32,x*T+T/2,0,x+(H-1)*.7,x>0&&x<W-1&&hasard(x,H-1)%3===0?4:3);
+  }
+}
+
 const DEBORD=96;
 /* dessine avec une autre zone que la zone actuelle (le temps du glissement) */
 function chez(zone,dessin){
@@ -535,6 +547,15 @@ function dessiner(){
     heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
     hero();
     heros.x=x;heros.y=y;
+    // la pierre repasse devant le héros : il traverse l'arche au lieu de marcher dessus
+    if(t.dy){
+      const [haute,basse]=t.dy>0?zones:[zones[1],zones[0]];
+      let devant=false;
+      const porteDevant=([zone,dx,dy],ligne)=>chez(zone,()=>{
+        if(!devant&&porteHautBas(7,ligne)){devant=true;placer(dx,dy,()=>facade(7,ligne,false,false))}
+      });
+      porteDevant(haute,H-1);porteDevant(basse,0);
+    }
   }else scene();
   if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,-MARGE,W*T,H*T+MARGE)}
   g.textAlign='center';g.textBaseline='middle';
