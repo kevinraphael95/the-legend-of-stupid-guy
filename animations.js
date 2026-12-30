@@ -5,6 +5,7 @@ DONJON.src='assets/tilemap_dungeon_packed.png';
 const ENNEMIS=[108,121,122,120]; // gelée, fantôme, araignée, chauve-souris
 
 const DUREE_BANNIERE=3;
+const MARGE=32; // bande au-dessus de la carte, où la porte du haut dépasse
 const FX={
   banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){ // on retient l'ancienne zone pour la redessiner, sans photo gardée en mémoire
@@ -95,12 +96,12 @@ function sprite(img,n,x,y,{l=T,h=T,sx=1,sy=1,angle=0,miroir=false,alpha=1,eclat=
 const TEINTES={foret:'rgba(10,60,40,.15)',lac:'rgba(30,110,160,.25)'};
 function fond(){ // peint à chaque image : une image gardée en mémoire peut être vidée par le navigateur
   const id=salle.theme, donjon=id==='donjon';
-  g.fillStyle=donjon?'#3a3440':'#6fae58';g.fillRect(0,0,W*T,H*T); // efface toujours l'image précédente
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const v=hasard(x,y)%11, n=donjon?(v?48:49):(v===0?2:v<3?1:0);
+  g.fillStyle=donjon?'#3a3440':'#6fae58';g.fillRect(0,-MARGE,W*T,H*T+MARGE); // efface toujours l'image précédente
+  for(let y=-1;y<H;y++)for(let x=0;x<W;x++){
+    const v=hasard(x,y+H)%11, n=donjon?(v?48:49):(v===0?2:v<3?1:0);
     g.drawImage(donjon?DONJON:VILLE,n%12*16,(n/12|0)*16,16,16,x*T,y*T,T,T);
   }
-  if(TEINTES[id]){g.fillStyle=TEINTES[id];g.fillRect(0,0,W*T,H*T)}
+  if(TEINTES[id]){g.fillStyle=TEINTES[id];g.fillRect(0,-MARGE,W*T,H*T+MARGE)}
 }
 
 /* passage : sentier dans la forêt, barré par des ronces (combat) ou un rocher (clé) */
@@ -133,7 +134,7 @@ function pierre(p,x,y,w,h,sombre){
 
 /* porte du haut ou du bas : un seul bâtiment de 3 cases, même taille partout */
 function facade(x,y,ferme,verrou){
-  const px=x*T+T/2, hauteur=T+12, haut=y*T-12, pied=haut+hauteur, gauche=(x-1)*T, large=3*T, ep=10, ha=42;
+  const px=x*T+T/2, ep=20, ha=42, hauteur=ep+16+ha, pied=(y+1)*T, haut=pied-hauteur, gauche=(x-1)*T, large=3*T;
   const arche=forme(px-20,pied-ha,40,ha,20,0);
   const cache=[heros,...salle.objets].some(o=>o.y+.9<y+1&&Math.abs(o.x-x)<1.5&&y-o.y<1.6&&y-o.y>.3);
   g.save();g.globalAlpha=transparence(x,y,cache);
@@ -388,14 +389,14 @@ function lumiere(donjon){
     const r=170+Math.sin(FX.temps*11)*4+Math.sin(FX.temps*7)*3;
     const d=g.createRadialGradient(hx,hy,30,hx,hy,r*1.8);
     d.addColorStop(0,'rgba(255,170,60,.12)');d.addColorStop(.45,'rgba(10,5,20,.35)');d.addColorStop(1,'rgba(5,0,15,.88)');
-    g.fillStyle=d;g.fillRect(0,0,L,Ht);
+    g.fillStyle=d;g.fillRect(0,-MARGE,L,Ht+MARGE);
     return;
   }
   for(let i=0;i<3;i++){ // ombres de nuages
     const x=(FX.temps*14+i*330)%(L+400)-200, y=90+i*170;
     const d=g.createRadialGradient(x,y,20,x,y,170);
     d.addColorStop(0,'rgba(10,30,40,.2)');d.addColorStop(1,'rgba(10,30,40,0)');
-    g.fillStyle=d;g.fillRect(0,0,L,Ht);
+    g.fillStyle=d;g.fillRect(0,-MARGE,L,Ht+MARGE);
   }
   ambiance();
   g.fillStyle='#ffd45e'; // feuilles au vent
@@ -481,10 +482,13 @@ function scene(avecHero=true){
 function cimesDuDessous(){
   if(!plan.has(pos[0]+','+(pos[1]+1)))return;
   const pierreIci=salle.donjon||['boss','tresor','boutique'].includes(plan.get(pos.join()).type); // porte en pierre chez elle
-  if(pierreIci){
-    const cache=!FX.photo&&!FX.glisse&&[heros,...salle.objets].some(o=>o.y>H-2.2&&Math.abs(o.x-7)<1.5);
+  if(pierreIci&&!porteHautBas(7,H-1)){
+    const cache=!FX.photo&&!FX.glisse&&[heros,...salle.objets].some(o=>o.y>H-2.6&&Math.abs(o.x-7)<1.5);
     g.save();g.globalAlpha=cache?.5:1;g.translate(0,H*T);
-    contour(6*T,-12,3*T,50,20,0);pierre(forme(6*T,-12,3*T,50,20,0),6*T,-12,3*T,60,true);
+    const h=-30; // même haut que la porte : bande sombre puis mur
+    contour(6*T,h,3*T,58,20,0);
+    pierre(forme(6*T,h,3*T,58,20,0),6*T,h,3*T,78,true);
+    pierre(forme(6*T,h+20,3*T,58,20,0),6*T,h,3*T,78,false);
     g.restore();
   }
   if(salle.donjon)return;
@@ -507,27 +511,32 @@ function chez(zone,dessin){
 }
 function cimes(){ // ce qui dépasse au-dessus du bord : arbres et porte du haut
   g.save();g.beginPath();g.rect(0,-DEBORD,W*T,DEBORD);g.clip();g.imageSmoothingEnabled=false;
-  for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y);else if(v==='P'&&y===0)porte(x,0)?.()});
+  for(const y of [0,1])salle.sol[y].forEach((v,x)=>{if(v==='#')mur(x,y);else if(v==='P'&&y===0&&!FX.sansPorte)porte(x,0)?.()});
   g.restore();
 }
 function dessiner(){
   const t=FX.glisse, L=W*T, Ht=H*T;
-  g.fillStyle='#06100b';g.fillRect(0,0,L,Ht); // rien ne reste de l'image précédente
+  g.save();g.translate(0,MARGE);
+  g.fillStyle='#06100b';g.fillRect(0,-MARGE,L,Ht+MARGE); // rien ne reste de l'image précédente
   if(t){
     const p=t.p*t.p*(3-2*t.p); // départ et arrivée en douceur
     const ancienne={salle:t.salle,pos:t.pos,x:t.x,y:t.y}, nouvelle={salle,pos,x:heros.x,y:heros.y};
     const zones=[[ancienne,-t.dx*L*p,-t.dy*Ht*p],[nouvelle,t.dx*L*(1-p),t.dy*Ht*(1-p)]];
     const placer=(dx,dy,dessin)=>{g.save();g.translate(dx,dy);dessin();g.restore()};
-    for(const [zone,dx,dy] of zones)placer(dx,dy,()=>{g.beginPath();g.rect(0,0,L,Ht);g.clip();chez(zone,()=>scene(false))});
+    for(const [zone,dx,dy] of zones)placer(dx,dy,()=>{const m=dy>0?0:MARGE;g.beginPath();g.rect(0,-m,L,Ht+m);g.clip();chez(zone,()=>scene(false))});
     // ce qui dépasse de la zone du bas passe par-dessus celle du haut
-    if(t.dy){const [zone,dx,dy]=zones[t.dy>0?1:0];placer(dx,dy,()=>chez(zone,cimes))}
+    if(t.dy){
+      const [zone,dx,dy]=zones[t.dy>0?1:0];
+      chez(zones[t.dy>0?0:1][0],()=>FX.sansPorte=porteHautBas(7,H-1)); // la zone du haut a déjà sa porte ici
+      placer(dx,dy,()=>chez(zone,cimes));FX.sansPorte=false;
+    }
     // le héros marche de son ancienne place à la nouvelle, au rythme du décor
     const {x,y}=heros;
     heros.x=t.x+(x-t.x)*p;heros.y=t.y+(y-t.y)*p;heros.marche=true;
     hero();
     heros.x=x;heros.y=y;
   }else scene();
-  if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,0,W*T,H*T)}
+  if(FX.fondu){g.fillStyle=`rgba(0,0,0,${FX.fondu})`;g.fillRect(0,-MARGE,W*T,H*T+MARGE)}
   g.textAlign='center';g.textBaseline='middle';
   // interface compacte, sur la bordure de murs : la zone de jeu reste dégagée
   const fin_coeurs=16+heros.max*20;
@@ -545,6 +554,7 @@ function dessiner(){
   if(INV.ouvert)INV.dessiner();
   if(etat!=='jeu')ecranMort();
   if(FX.banniere>0)ecranNiveau();
+  g.restore();
 }
 
 /* à la Dark Souls : le noir tombe, le texte rouge apparaît et grossit lentement */
@@ -554,7 +564,7 @@ function ecranNiveau(){
   const t=DUREE_BANNIERE-FX.banniere;
   g.save();
   g.globalAlpha=Math.min(1,FX.banniere/.5);
-  g.fillStyle='#08120e';g.fillRect(0,0,W*T,H*T);
+  g.fillStyle='#08120e';g.fillRect(0,-MARGE,W*T,H*T+MARGE);
   g.fillStyle='#c9a45c';g.fillRect(180,212,360,3);g.fillRect(180,312,360,3);
   g.font='bold 40px Georgia,serif';g.fillStyle='#e9d9ae';
   g.fillText(t<1.6?'Niveau '+(etage-1)+' terminé':'Niveau '+etage,W*T/2,264,600);
@@ -563,7 +573,7 @@ function ecranNiveau(){
 function ecranMort(){
   const t=DUREE_MORT-fin, doux=(debut,duree)=>Math.max(0,Math.min(1,(t-debut)/duree));
   g.save();
-  g.fillStyle=`rgba(0,0,0,${.75*doux(0,1.5)+.25*doux(4.2,.8)})`;g.fillRect(0,0,W*T,H*T);
+  g.fillStyle=`rgba(0,0,0,${.75*doux(0,1.5)+.25*doux(4.2,.8)})`;g.fillRect(0,-MARGE,W*T,H*T+MARGE);
   g.globalAlpha=doux(.6,1.6)*(1-doux(4.2,.8));
   // bandeau aux couleurs des menus : vert profond, double liseré doré, losanges
   g.fillStyle='#14261f';g.fillRect(0,194,720,140);

@@ -24,7 +24,7 @@ const INV={
     if(this.choix===1&&h.bleues){h.bleues--;h.vitesse=12;SON.coeur();this.ouvert=false}
   },
   dessiner(){
-    g.fillStyle='#06100be6';g.fillRect(0,0,720,528);
+    g.fillStyle='#06100be6';g.fillRect(0,-MARGE,720,528+MARGE);
     g.fillStyle='#ffd86b';g.font='bold 30px Georgia,serif';g.fillText('Inventaire',360,34);
     this.sac();this.armes();this.bourse();this.carte();
     g.fillStyle='#b9c9bd';g.font='16px system-ui';
