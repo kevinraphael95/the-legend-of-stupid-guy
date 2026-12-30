@@ -11,6 +11,24 @@ const AMELIOS=[
 const hz=n=>Math.random()*n|0, parmi=l=>l[hz(l.length)];
 let salle, pos, heros, etat, etage, plan, fin=0, touches=new Set();
 
+/* murs, passages et obstacles d'une salle : tracés dès la création de l'étage, pour voir les voisines */
+function tracer(r,plan,theme){
+  const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
+  for(const [dx,dy,x,y] of DIRS)if(plan.has((r.x+dx)+','+(r.y+dy)))sol[y][x]='P';
+  if(r.type==='boss'){ // la porte vers le niveau suivant, fermée tant que le boss vit
+    const libres=DIRS.filter(([dx,dy])=>!plan.has((r.x+dx)+','+(r.y+dy)));
+    const [,,sx,sy]=libres.find(([dx,dy])=>plan.has((r.x-dx)+','+(r.y-dy)))||libres[0];
+    sol[sy][sx]='P';r.sortie=[sx,sy];
+  }
+  const libreIci=(x,y)=>sol[y][x]==='.'&&Math.abs(x-7)>1&&(y<4||y>7); // larges allées entre les passages
+  if(r.type==='normale'||r.type==='boss'){
+    for(let n=r.type==='boss'?0:2+hz(5);n>0;n--){
+      const i=2+hz(W-5), j=2+hz(H-5), c=theme==='lac'&&n%2?'~':'#';
+      for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])if(libreIci(i+u,j+v))sol[j+v][i+u]=c;
+    }
+  }
+  r.sol=sol;
+}
 function genererEtage(n){
   const cible=Math.min(14,6+n+hz(2)), cle=(x,y)=>x+','+y;
   for(;;){
@@ -28,6 +46,7 @@ function genererEtage(n){
     tresor.type='tresor';tresor.verrou=true;boutique.type='boutique';boutique.verrou=n>1;
     const normales=[...s.values()].filter(r=>r.type==='normale');
     (parmi(normales)||s.get('4,3')).cle=true;
+    for(const r of s.values())tracer(r,s,THEMES[(n-1)%3]);
     return s;
   }
 }
@@ -56,21 +75,7 @@ function pousser(sol,objets){
 }
 function remplir(r){
   const theme=THEMES[(etage-1)%3], objets=[];
-  const sol=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1?'#':'.'));
-  for(const [dx,dy,x,y] of DIRS)if(plan.has((r.x+dx)+','+(r.y+dy)))sol[y][x]='P';
-  let sortie; // salle du boss : la porte vers le niveau suivant, fermée tant qu'il vit
-  if(r.type==='boss'){
-    const libres=DIRS.filter(([dx,dy])=>!plan.has((r.x+dx)+','+(r.y+dy)));
-    const [,,sx,sy]=libres.find(([dx,dy])=>plan.has((r.x-dx)+','+(r.y-dy)))||libres[0];
-    sol[sy][sx]='P';sortie=[sx,sy];
-  }
-  const libreIci=(x,y)=>sol[y][x]==='.'&&Math.abs(x-7)>1&&(y<4||y>7); // larges allées entre les passages
-  if(r.type==='normale'||r.type==='boss'){
-    for(let n=r.type==='boss'?0:2+hz(5);n>0;n--){
-      const i=2+hz(W-5), j=2+hz(H-5), c=theme==='lac'&&n%2?'~':'#';
-      for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])if(libreIci(i+u,j+v))sol[j+v][i+u]=c;
-    }
-  }
+  const sol=r.sol, sortie=r.sortie; // murs et passages tracés avec l'étage
   if(r.type==='normale')for(let n=2+hz(3)+Math.min(2,etage>>1),i=0;n>0&&i<200;i++){
     const x=3+hz(W-6), y=3+hz(H-6);
     if(sol[y][x]==='.'){objets.push(creer(x,y));n--}
@@ -232,7 +237,7 @@ function maj(dt){
   if(chef){chef.presente=true;CINEMA.defi(chef.sprite);return}
   const a=c=>touches.has(c);
   const dx=a('ArrowRight')-a('ArrowLeft'), dy=a('ArrowDown')-a('ArrowUp');
-  salle.toiles=salle.toiles?.filter(t=>(t.t-=dt)>0); // chaque toile dure 5 s
+  salle.toiles=salle.toiles?.filter(t=>(t.t-=dt)>0); // chaque toile dure 3 s
   if(dx||dy){
     h.dx=dx;h.dy=dx?0:dy;h.marche=true;
     if(dx)h.gauche=dx<0;
@@ -287,13 +292,8 @@ function maj(dt){
           else if(libre(o.x,o.y)){o.fantome=false;o.phase=3+Math.random()*4} // jamais coincé dans un arbre
         }
       }
-      if(o.sprite===122&&(o.tisse=(o.tisse??1.5+Math.random()*3)-dt)<=0){ // araignée : 2 toiles max
-        o.tisse=4+Math.random()*2;
-        const toiles=salle.toiles||=[];
-        const siennes=toiles.filter(t=>t.source===o);
-        if(siennes.length>=2)toiles.splice(toiles.indexOf(siennes[0]),1);
-        toiles.push({x:o.x,y:o.y,t:5,source:o});
-        salle.toiles=toiles;
+      if(o.sprite===122&&(o.tisse=(o.tisse??1.5+Math.random()*3)-dt)<=0){ // araignée : une seule toile
+        o.tisse=4+Math.random()*2;(salle.toiles||=[]).push({x:o.x,y:o.y,t:3}); // puis elle en repose une
       }
       const v=1.4+etage*.1;
       if(o.touche<=0)bouger(o,o.dx*v*dt,o.dy*v*dt);
