@@ -7,7 +7,7 @@ const ENNEMIS=[108,121,122,120]; // gelée, fantôme, araignée, chauve-souris
 const DUREE_BANNIERE=3;
 const MARGE=32; // bande au-dessus de la carte, où la porte du haut dépasse
 const FX={
-  banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
+  tremble:{}, banniere:0, temps:0, secousse:0, fondu:0, parts:[], glisse:null,
   glisser(dx,dy){ // appelé avant de changer de salle : d'où part le héros
     this.glisse={dx,dy,p:0,x:heros.x,y:heros.y};
   },
@@ -324,22 +324,26 @@ function transparence(wx,wy,cache){
   return .5+.5*Math.max(0,Math.min(1,(depuis-.5)/.3));
 }
 function mur(x,y){
+  const choc=Math.max(0,(FX.tremble[x+','+y]||0)-FX.temps), jeu=Math.sin(FX.temps*55)*choc;
   if(porteHautBas(x-1,y)||porteHautBas(x+1,y))return; // dessiné avec la façade
   const donjon=salle.donjon, px=x*T+T/2, pied=(y+1)*T;
   const portee=!donjon&&hasard(x,y)%3===0?2.2:1.6;
   const voile=transparence(x,y,DEVANT.some(([ox,oy])=>oy+.9<y+1&&Math.abs(ox-x)<.8&&y-oy<portee));
   // murs de pierre arrondis au-dessus et en dessous des portes de côté
-  if(!mod(x,W-1))for(const d of [1,-1])if(caseMonde(x,y+d)==='P'&&enPierre(x,y+d))return blocCote(x,y,donjon?d<0:d>0,voile); // grotte : arrondi tourné vers le passage
+  if(!mod(x,W-1))for(const d of [1,-1])if(caseMonde(x,y+d)==='P'&&enPierre(x,y+d)){g.save();g.translate(jeu*10,0);blocCote(x,y,donjon?d<0:d>0,voile);g.restore();return} // grotte : arrondi tourné vers le passage
   if(donjon){ // bloc en relief : façade sombre + dessus surélevé
+    g.save();g.translate(jeu*10,0);
     sprite(DONJON,40,px,pied,{alpha:voile});
     g.globalAlpha=voile;g.fillStyle='#0008';g.fillRect(x*T,pied-22,T,22);g.globalAlpha=1;
     sprite(DONJON,40,px,pied-22,{alpha:voile});
     g.fillStyle='#fff2';g.fillRect(x*T,pied-T-22,T,3);
+    g.restore();
     return;
   }
   const r=hasard(x,y), bas=caseMonde(x,y-1)==='P'||caseMonde(x,y-2)==='P'; // sous un passage : jamais le très grand
   ombre(px,pied-6,bas?24:r%3===0?30:24);
   g.save();g.globalAlpha=voile;
+  g.translate(px,pied);g.rotate(jeu*.4);g.translate(-px,-pied);
   arbre(teinte(decoupe(VILLE,64,0,16,32),FEUILLAGE[salle.theme]),32,px,pied,x+y*.7,!bas&&mod(x,W-1)&&r%3===0?4:3);
   g.restore();
 }
@@ -508,7 +512,7 @@ function scene(){
 /* un objet ou un personnage d'une salle */
 function objet(o){
   const px=o.x*T+T/2, py=o.y*T+T*.9;
-      if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py)}
+      if(o.type==='C'){ombre(px,py,20);return sprite(DONJON,o.ouvert?91:89,px,py,{angle:Math.sin(FX.temps*55)*Math.max(0,(o.choc||0)-FX.temps)*.6})}
       if(ennemiVivant(o))return ennemi(o);
       if(o.type==='f'){ombre(px,py,14);return sprite(VILLE,29,px,py)}
       if(o.type==='M'){ombre(px,py,18);return sprite(DONJON,84,px,py,{eclat:o.touche>.25,sy:1+Math.sin(FX.temps*3)*.03})}
