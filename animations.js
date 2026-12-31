@@ -252,7 +252,10 @@ function hero(){
   };
   ombre(px,py,15-z*.4);
   const tient=ARSENAL.actuelle()==='arc', brandir=()=>tient&&ARSENAL.arc(px+Math.cos(vise)*8,py-T*.35+Math.sin(vise)*8,vise);
-  if(h.dy<0){arme();brandir()}
+  // l'épée levée vers le haut passe derrière le héros, vers le bas devant
+  const arriere=frappe>=0?Math.sin(vise-1.3+frappe*2.6)<0:h.dy<0;
+  if(arriere)arme();
+  if(h.dy<0)brandir();
   sprite(DONJON,85,px+Math.cos(vise)*elan,py-z+Math.sin(vise)*elan,{
     miroir:h.gauche,
     angle:h.marche?pas*.1:0,
@@ -260,7 +263,8 @@ function hero(){
     sy:h.marche?1+Math.abs(pas)*.08-.04:1+repos*.03,
     alpha:h.invincible>0&&FX.temps%.2<.1?.35:1
   });
-  if(h.dy>=0){arme();brandir()}
+  if(!arriere)arme();
+  if(h.dy>=0)brandir();
 }
 
 function lumiere(donjon){
