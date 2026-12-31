@@ -40,8 +40,6 @@ const SON={
     f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+duree);
     this.env(s,duree,vol,0,f);
   },
-  bois(){this.note(190,80,.1,'triangle',.5);this.souffle(700,250,.08,.4)},
-  metal(){this.note(1900,1500,.12,'square',.12);this.note(2600,2300,.18,'triangle',.15);this.souffle(3000,1500,.05,.3)},
   epee(){this.souffle(600,3500,.18,.5)},
   impact(){this.souffle(900,200,.12,.7);this.note(180,70,.12)},
   mort(){this.note(500,60,.35,'sawtooth');this.souffle(1500,200,.3)},
