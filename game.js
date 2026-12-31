@@ -53,7 +53,7 @@ function genererEtage(n){
 }
 const ennemiVivant=o=>o.type==='e'||o.type==='B';
 const nettoyee=()=>!salle.objets.some(ennemiVivant);
-const touchable=o=>ennemiVivant(o)||o.type==='M'; // les marchands aussi peuvent mourir
+const touchable=o=>!o.fantome&&(ennemiVivant(o)||o.type==='M'); // un fantôme transparent ne se touche pas // les marchands aussi peuvent mourir
 const cout=o=>Math.ceil(o.prix*(1+.2*heros.meurtres)); // +20 % par marchand tué
 const creer=(x,y,type='e')=>{
   const boss=type==='B', pv=boss?10+etage*4:2+(etage/2|0);
@@ -172,6 +172,7 @@ function bouger(e,dx,dy){
 const proche=(a,x,y,r)=>Math.hypot(a.x-x,a.y-y)<r;
 
 function blesser(o,degats,dx,dy){
+  if(o.fantome)return; // ni épée, ni flèche, ni champignon
   if(o.type==='M'){facher(o);CINEMA.defi()}
   o.pv-=degats+heros.force;o.touche=o.invul=.4*Math.min(1,heros.cadence);
   bouger(o,dx,dy);
