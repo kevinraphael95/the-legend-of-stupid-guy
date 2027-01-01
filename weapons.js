@@ -101,9 +101,8 @@ const ARSENAL={
       g.save();g.translate(f.x*T+T/2,f.y*T+T/2);
       const v=f.t?Math.sin(f.t*70)*.3*Math.max(0,f.t-.3):0; // plantée : elle vibre puis s'efface
       g.rotate(Math.atan2(f.dy,f.dx)+v);if(f.t)g.globalAlpha=Math.min(1,f.t/.25);
-      g.fillStyle='#3b2416';g.fillRect(-16,-3,30,6);g.fillStyle='#e8c48a';g.fillRect(-15,-1,28,3);
-      g.fillStyle='#dfe8f0';g.beginPath();g.moveTo(21,0);g.lineTo(11,-7);g.lineTo(11,7);g.fill();
-      g.fillStyle='#e4534b';g.fillRect(-18,-6,7,4);g.fillRect(-18,2,7,4);
+      g.rotate(Math.PI/4); // la tuile pointe en haut à droite
+      g.drawImage(tuileSeule(VILLE,119),1,1,16,16,-T/2,-T/2,T,T);
       g.restore();
   },
   dessiner(){
@@ -122,8 +121,7 @@ const ARSENAL={
   /* arc tenu par le héros */
   arc(px,py,angle){
     g.save();g.translate(px,py);g.rotate(angle);
-    g.strokeStyle='#8a5a2b';g.lineWidth=5;g.beginPath();g.arc(8,0,15,-1.25,1.25);g.stroke();
-    g.strokeStyle='#eee';g.lineWidth=1.5;g.beginPath();g.moveTo(13,-14);g.lineTo(13,14);g.stroke();
+    g.drawImage(tuileSeule(VILLE,118),1,1,16,16,22-T/2,-T/2,T,T);
     g.restore();
   },
   hud(){
