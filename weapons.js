@@ -102,7 +102,7 @@ const ARSENAL={
       const v=f.t?Math.sin(f.t*70)*.3*Math.max(0,f.t-.3):0; // plantée : elle vibre puis s'efface
       g.rotate(Math.atan2(f.dy,f.dx)+v);if(f.t)g.globalAlpha=Math.min(1,f.t/.25);
       g.rotate(Math.PI/4); // la tuile pointe en haut à droite
-      g.drawImage(tuileSeule(VILLE,119),1,1,16,16,-T/2,-T/2,T,T);
+      g.drawImage(tuileSeule(VILLE,119),1,1,16,16,-16,-16,32,32); // x2 : plus petit, contour de 2 px
       g.restore();
   },
   dessiner(){
@@ -121,7 +121,7 @@ const ARSENAL={
   /* arc tenu par le héros */
   arc(px,py,angle){
     g.save();g.translate(px,py);g.rotate(angle);
-    g.drawImage(tuileSeule(VILLE,118),1,1,16,16,22-T/2,-T/2,T,T);
+    g.drawImage(tuileSeule(VILLE,118),1,1,16,16,4,-16,32,32);
     g.restore();
   },
   hud(){
